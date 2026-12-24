@@ -26,6 +26,14 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await router(incoming("/unknown")), "/unknown")
         self.assertEqual(await router(incoming("hello")), "hello")
 
+    async def test_command_with_bot_username_suffix(self):
+        async def fallback(message):
+            return "fallback"
+
+        router = CommandRouter(fallback)
+        router.register("/help", help_command)
+        self.assertIn("راهنمای", await router(incoming("/help@my_bot")))
+
     async def test_duplicate_and_invalid_registration(self):
         async def fallback(message):
             return "fallback"
