@@ -46,3 +46,15 @@ class BaleNormalizationTests(unittest.TestCase):
 
     def test_updates_without_message_are_ignored(self):
         self.assertIsNone(BaleAdapter._normalize({"update_id": 2}))
+
+    def test_platform_message_date_is_normalized_from_unix_seconds(self):
+        message = BaleAdapter._normalize({
+            "message": {
+                "message_id": 99,
+                "date": 1_798_761_600,
+                "chat": {"id": 100},
+                "from": {"id": 200},
+                "text": "timestamp test",
+            },
+        })
+        self.assertEqual(message.received_at.isoformat(), "2027-01-01T00:00:00+00:00")
