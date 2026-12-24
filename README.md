@@ -37,7 +37,7 @@ Telegram Adapter ─┘          │             Research Inbox
 - Explicit extension points for transcription, assistant, engine API, and persistence.
 - Automated unit tests for adapters, routing, and text-only replies.
 
-The runners currently provide a basic connection and text-command flow. They do not yet enable the AI assistant, speech-to-text, or live engine integration. Unit tests do not replace a real connection test with a bot token.
+The runners now support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history when configured. Without provider credentials, ordinary text receives a clear setup message rather than a fake AI answer. Speech-to-text and live engine integration are still not wired. Unit tests do not replace a real connection test with a bot token.
 
 ## Running locally
 
@@ -77,7 +77,7 @@ Keep `.env` on your own computer. Never commit real tokens or API keys, and neve
 3. Versioned AI_Signal_Engine API client.
 4. Market overview and per-asset/timeframe status.
 5. Research notebook: user ideas and AI-proposed hypotheses.
-6. Conversation history with explicit retention controls.
+6. Conversation history with explicit retention controls (bounded per user; /forget clears it).
 7. Admin diagnostics, logging, and data-quality status.
 
 ## Safety and correctness
@@ -100,6 +100,7 @@ Both platform runners register the same read-only engine commands:
 - `/dna SYMBOL`
 - `/report [PERIOD]`
 - `/research [STATUS]`
+- `/forget`
 
 Set `ENGINE_API_BASE_URL` (and optionally `ENGINE_API_TOKEN`) in the local, untracked `.env` file to configure the client. If the base URL is absent, engine commands explicitly report that no engine data was fetched. If the proposed API is unavailable or incompatible, the bot reports the read error rather than showing fabricated data.
 
