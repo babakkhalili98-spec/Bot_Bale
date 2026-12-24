@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from bot_bale import bale_runner, telegram_runner
+from bot_bale.models import IncomingMessage, MessageKind, OutgoingText
 
 
 class RunnerTests(unittest.IsolatedAsyncioTestCase):
@@ -26,23 +27,22 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(callable(dispatcher))
         return dispatcher
 
-    async def test_telegram_runner_starts_and_closes_adapter(self):
+    async def test_telegram_runner_starts_and_routes_help(self):
         dispatcher = await self._check_runner(
             telegram_runner, "TELEGRAM_BOT_TOKEN", "TelegramAdapter"
         )
-        self.assertEqual(
-            await dispatcher.dispatch(
-                __import__("bot_bale.models", fromlist=["IncomingMessage"]).IncomingMessage(
-                    platform="telegram",
-                    user_id="2",
-                    chat_id="3",
-                    message_id="4",
-                    kind=__import__("bot_bale.models", fromlist=["MessageKind"]).MessageKind.TEXT,
-                    text="/help",
-                )
-            ).__class__.__name__,
-            "OutgoingText",
+        response = await dispatcher.dispatch(
+            IncomingMessage(
+                platform="telegram",
+                user_id="2",
+                chat_id="3",
+                message_id="4",
+                kind=MessageKind.TEXT,
+                text="/help",
+            )
         )
+        self.assertIsInstance(response, OutgoingText)
+        self.assertIn("راهنمای ربات", response.text)
 
     async def test_bale_runner_starts_and_closes_adapter(self):
         await self._check_runner(bale_runner, "BALE_BOT_TOKEN", "BaleAdapter")
