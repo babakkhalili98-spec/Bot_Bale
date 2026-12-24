@@ -15,7 +15,7 @@ from .telegram_adapter import TelegramAdapter
 
 async def fallback(message: IncomingMessage) -> str:
     return (
-        "پیامت دریافت شد. اتصال اولیه تلگرام فعال است.\\n"
+        "پیامت دریافت شد. اتصال اولیه تلگرام فعال است.\n"
         "دستیار هوشمند و اتصال به موتور در مراحل بعدی اضافه می‌شوند."
     )
 
