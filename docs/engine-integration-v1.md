@@ -1,7 +1,7 @@
 # AI_Signal_Engine Integration Contract (Draft v1)
 
 **Status:** Proposed contract for coordination only.  
-**Implementation status:** Not implemented or published by AI_Signal_Engine.  
+**Implementation status:** The client scaffold exists in Bot_Bale; the routes and schemas are not verified or published by AI_Signal_Engine.  
 **Direction:** Bot_Bale is a read-only consumer. The engine remains the source of truth.
 
 This document proposes an HTTP/JSON boundary for Bot_Bale. It is not evidence that these routes currently exist in AI_Signal_Engine. Before enabling a live connection, both repositories must agree on the contract and the engine must implement and publish it.
@@ -21,7 +21,8 @@ This document proposes an HTTP/JSON boundary for Bot_Bale. It is not evidence th
 - API prefix: `/api/v1`.
 - Content type: `application/json`.
 - Authentication proposal: bearer token supplied locally through `ENGINE_API_TOKEN`; never commit tokens or print them in logs.
-- Client timeout must be configurable. Network and server errors must be surfaced as unavailable data; no stale value may be presented as current without its original timestamp.
+- Client timeout defaults to 10 seconds and can be configured by the caller.
+- Network, timeout, HTTP, malformed JSON, and incompatible envelope errors are surfaced as typed client errors.
 - Breaking changes require a new major API version.
 
 ## 3. Proposed read-only resources
@@ -40,6 +41,8 @@ All paths below are proposals, not currently verified engine endpoints.
 | GET | `/api/v1/research` | R&D hypotheses and validated findings, clearly distinguished |
 | GET | `/api/v1/scores` | Engine-provided analysis quality scores and methodology metadata |
 | GET | `/api/v1/reports/performance` | Performance summaries for supported periods and breakdowns |
+
+The `EngineClient` in `src/bot_bale/engine_client.py` provides GET-only methods for these proposed resources. It validates the `api_version: "v1"` response envelope and returns the engine's `data` without domain recalculation. It does not retry automatically, cache results, or claim that a live API exists.
 
 No write method is defined. In particular, there is no route to create, edit, close, invalidate, or approve a signal or research finding.
 
@@ -108,7 +111,8 @@ Proposed list endpoints should support bounded `limit` and an opaque `cursor`. F
 ## 7. Compatibility and validation
 
 - Responses must include `api_version` and a schema/version identifier.
-- Unknown additive fields may be ignored; missing required fields, invalid types, unsupported major versions and malformed timestamps must produce a typed client error.
+- The current client validates `api_version`, the presence of `data`, and the types of optional envelope metadata. Domain-specific schema validation must be added after the engine publishes its definitive schemas.
+- Unknown additive fields may be ignored; missing required fields, invalid types, unsupported major versions and malformed timestamps must produce a typed client error. Timestamp format validation remains pending the agreed schema.
 - Identifiers are opaque strings; Bot_Bale must not derive or rewrite them.
 - The client must preserve the engine's original status and timestamps.
 
