@@ -10,7 +10,7 @@ This repository starts with a platform-neutral foundation. Platform-specific API
 
 - Platforms: Bale and Telegram. Rubika is out of scope for now.
 - Input: text and voice messages.
-- Voice messages are transcribed to text; bot responses are text only.
+- Voice messages are intended to be transcribed to text; bot responses are text only. Speech-to-text is not wired yet.
 - No live voice-call experience and no audio replies.
 - The assistant may explain engine data and propose research hypotheses.
 - The assistant must not invent engine facts or change trading rules.
@@ -30,39 +30,55 @@ Telegram Adapter ─┘          │             Research Inbox
 ## Initial implementation
 
 - Normalized inbound message and outbound text models.
-- Adapter protocol and shared message dispatcher.
+- Separate Bale and Telegram Bot API adapters using long polling.
+- Shared message dispatcher and command router.
+- Local runners for both platforms.
 - Configuration loaded from environment variables.
 - Explicit extension points for transcription, assistant, engine API, and persistence.
-- Unit tests for routing and text-only replies.
+- Automated unit tests for adapters, routing, and text-only replies.
 
-Platform adapters are deliberately not wired to live credentials until their API behavior and webhook/polling contracts are verified against current official documentation.
+The runners currently provide a basic connection and text-command flow. They do not yet enable the AI assistant, speech-to-text, or live engine integration. Unit tests do not replace a real connection test with a bot token.
 
-## Development
+## Running locally
 
 Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
 # Windows:
-.venv\Scripts\activate
+.venv\\Scripts\\activate
 # macOS/Linux:
 source .venv/bin/activate
 pip install -e ".[dev]"
-python -m unittest discover -s tests -v
+python -m pytest -v
 ```
 
-Copy `.env.example` to `.env` and fill in credentials only when implementing the corresponding adapter. Never commit real tokens or API keys.
+Copy `.env.example` to `.env` and set the token for the platform you want to run:
+
+- Bale: `BALE_BOT_TOKEN`
+- Telegram: `TELEGRAM_BOT_TOKEN`
+
+Start only one runner at a time for each bot token:
+
+```bash
+# Bale
+python -m bot_bale.bale_runner
+
+# Telegram
+python -m bot_bale.telegram_runner
+```
+
+Keep `.env` on your own computer. Never commit real tokens or API keys, and never paste them into chat or GitHub. Stop a running bot with Ctrl+C.
 
 ## Planned modules
 
-1. Platform adapters for Bale and Telegram.
-2. Voice-message download and speech-to-text pipeline.
-3. Text-only AI assistant with bounded tool access.
-4. Versioned AI_Signal_Engine API client.
-5. Market overview and per-asset/timeframe status.
-6. Research notebook: user ideas and AI-proposed hypotheses.
-7. Conversation history with explicit retention controls.
-8. Admin diagnostics, logging, and data-quality status.
+1. Voice-message download and speech-to-text pipeline.
+2. Text-only AI assistant with bounded tool access.
+3. Versioned AI_Signal_Engine API client.
+4. Market overview and per-asset/timeframe status.
+5. Research notebook: user ideas and AI-proposed hypotheses.
+6. Conversation history with explicit retention controls.
+7. Admin diagnostics, logging, and data-quality status.
 
 ## Safety and correctness
 
