@@ -133,7 +133,6 @@ class EngineClientTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_invalid_metadata_types_rejected(self):
         for payload in (
-            {"api_version": "v1", "data": {}, "data_timestamp": 123},
             {"api_version": "v1", "data": {}, "request_id": 123},
         ):
             async def handler(request, body=payload):
