@@ -11,7 +11,10 @@ class SQLiteConversationStore:
         if max_turns < 1:
             raise ValueError("max_turns must be positive")
         self._max_turns = max_turns
-        self._db = sqlite3.connect(str(path))
+        db_path = str(path)
+        if db_path != ":memory:":
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(db_path)
         with self._db:
             self._db.execute("""
                 CREATE TABLE IF NOT EXISTS conversation_turns (
