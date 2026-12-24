@@ -1,0 +1,115 @@
+"""Read-only engine-backed bot commands.
+
+The routes remain provisional until AI_Signal_Engine publishes the contract.
+"""
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+
+from .commands import CommandRouter
+from .engine_client import EngineClient, EngineClientError
+
+
+def _render(label: str, response) -> str:
+    payload = json.dumps(response.data, ensure_ascii=False, indent=2, default=str)
+    if len(payload) > 3500:
+        payload = payload[:3500] + "\n… (ادامه داده در خروجی کوتاه‌شده نمایش داده نشد)"
+    lines = [label, f"نسخه API: {response.api_version}"]
+    if response.data_timestamp:
+        lines.append(f"زمان داده: {response.data_timestamp}")
+    if response.request_id:
+        lines.append(f"شناسه درخواست: {response.request_id}")
+    lines.append(payload)
+    return "\n".join(lines)
+
+
+class EngineCommandService:
+    def __init__(self, client: EngineClient | None) -> None:
+        self._client = client
+
+    async def _request(self, operation: Callable, label: str, *args, **kwargs) -> str:
+        if self._client is None:
+            return (
+                "اتصال موتور هنوز پیکربندی نشده است. "
+                "ENGINE_API_BASE_URL در فایل محلی .env تنظیم نشده؛ "
+                "هیچ داده‌ای از موتور دریافت نشده است."
+            )
+        try:
+            result = await operation(*args, **kwargs)
+        except EngineClientError as exc:
+            return f"دریافت اطلاعات از موتور ناموفق بود: {exc}"
+        return _render(label, result)
+
+    async def status(self, message) -> str:
+        return await self._request(self._client.health, "وضعیت موتور") if self._client else await self._request(None, "وضعیت موتور")
+
+    async def signals(self, message) -> str:
+        parts = (message.text or "").split()
+        if len(parts) > 3:
+            return "قالب فرمان: /signals [SYMBOL] [LIMIT]"
+        params = {}
+        if len(parts) >= 2:
+            params["symbol"] = parts[1].upper()
+        if len(parts) == 3:
+            try:
+                limit = int(parts[2])
+            except ValueError:
+                return "تعداد باید عدد صحیح بین 1 تا 50 باشد."
+            if not 1 <= limit <= 50:
+                return "تعداد باید بین 1 تا 50 باشد."
+            params["limit"] = limit
+        operation = self._client.signals if self._client else None
+        return await self._request(operation, "فهرست سیگنال‌ها", **params) if operation else await self._request(None, "فهرست سیگنال‌ها")
+
+    async def signal(self, message) -> str:
+        parts = (message.text or "").split()
+        if len(parts) != 2:
+            return "قالب فرمان: /signal SIGNAL_ID"
+        operation = self._client.signal if self._client else None
+        return await self._request(operation, "جزئیات سیگنال", parts[1]) if operation else await self._request(None, "جزئیات سیگنال")
+
+    async def analysis(self, message) -> str:
+        parts = (message.text or "").split()
+        if len(parts) not in (2, 3):
+            return "قالب فرمان: /analysis SYMBOL [TIMEFRAME]"
+        params = {"symbol": parts[1].upper()}
+        if len(parts) == 3:
+            params["timeframe"] = parts[2].lower()
+        operation = self._client.analyses if self._client else None
+        return await self._request(operation, "تحلیل آماده موتور", **params) if operation else await self._request(None, "تحلیل آماده موتور")
+
+    async def dna(self, message) -> str:
+        parts = (message.text or "").split()
+        if len(parts) != 2:
+            return "قالب فرمان: /dna SYMBOL"
+        operation = self._client.asset_dna if self._client else None
+        return await self._request(operation, "DNA دارایی", parts[1].upper()) if operation else await self._request(None, "DNA دارایی")
+
+    async def report(self, message) -> str:
+        parts = (message.text or "").split()
+        if len(parts) > 2:
+            return "قالب فرمان: /report [PERIOD]"
+        params = {"period": parts[1].lower()} if len(parts) == 2 else {}
+        operation = self._client.performance_report if self._client else None
+        return await self._request(operation, "گزارش عملکرد موتور", **params) if operation else await self._request(None, "گزارش عملکرد موتور")
+
+    async def research(self, message) -> str:
+        parts = (message.text or "").split()
+        if len(parts) > 2:
+            return "قالب فرمان: /research [STATUS]"
+        params = {"status": parts[1].lower()} if len(parts) == 2 else {}
+        operation = self._client.research if self._client else None
+        return await self._request(operation, "پژوهش‌های موتور", **params) if operation else await self._request(None, "پژوهش‌های موتور")
+
+
+def register_engine_commands(router: CommandRouter, client: EngineClient | None) -> EngineCommandService:
+    service = EngineCommandService(client)
+    router.register("/engine-status", service.status)
+    router.register("/signals", service.signals)
+    router.register("/signal", service.signal)
+    router.register("/analysis", service.analysis)
+    router.register("/dna", service.dna)
+    router.register("/report", service.report)
+    router.register("/research", service.research)
+    return service
