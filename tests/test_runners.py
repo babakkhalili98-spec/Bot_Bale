@@ -12,7 +12,7 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch.object(module, "load_dotenv") as load_dotenv,
-            patch.dict("os.environ", {token_name: "test-secret"}, clear=True),
+            patch.dict("os.environ", {token_name: "test-secret", "BOT_HISTORY_DB": ":memory:"}, clear=True),
             patch.object(module, adapter_name, return_value=fake_adapter) as adapter_cls,
         ):
             await module.start()
