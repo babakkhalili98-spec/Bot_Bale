@@ -86,15 +86,25 @@ class EngineCommandTests(unittest.IsolatedAsyncioTestCase):
         client.performance_report.assert_awaited_once_with(period="week")
         client.research.assert_awaited_once_with(status="testing")
 
-    async def test_report_supports_requested_periods_and_persian_aliases(self):
+    async def test_report_supports_all_requested_periods_and_persian_aliases(self):
         client = AsyncMock()
         client.performance_report.return_value = EngineResponse("v1", {"period": "3m"})
         router, _ = await self.make_router(client)
-        await router(incoming("/report 3m"))
-        await router(incoming("/report سه‌ماه"))
-        self.assertEqual(client.performance_report.await_count, 2)
-        self.assertEqual(client.performance_report.await_args_list[0].kwargs, {"period": "3m"})
-        self.assertEqual(client.performance_report.await_args_list[1].kwargs, {"period": "3m"})
+        cases = [
+            ("yesterday", "yesterday"), ("دیروز", "yesterday"),
+            ("week", "week"), ("هفته", "week"),
+            ("month", "month"), ("ماه", "month"),
+            ("3m", "3m"), ("سه‌ماه", "3m"),
+            ("6m", "6m"), ("شش‌ماه", "6m"),
+            ("year", "year"), ("سال", "year"),
+        ]
+        for requested, canonical in cases:
+            await router(incoming(f"/report {requested}"))
+            self.assertEqual(
+                client.performance_report.await_args.kwargs,
+                {"period": canonical},
+            )
+        self.assertEqual(client.performance_report.await_count, len(cases))
 
     async def test_report_rejects_unknown_period_without_engine_request(self):
         client = AsyncMock()
