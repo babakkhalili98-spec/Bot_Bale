@@ -163,5 +163,42 @@ class EngineClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(methods, ["GET", "GET", "GET"])
 
 
+    async def test_engine_timestamp_epoch_seconds_is_normalized_to_utc_iso(self):
+        async def handler(request):
+            return response({
+                "api_version": "v1",
+                "data_timestamp": 1_798_761_600,
+                "data": {},
+            })
+
+        client = EngineClient("https://engine.example", transport=httpx.MockTransport(handler))
+        result = await client.health()
+        self.assertEqual(result.data_timestamp, "2027-01-01T00:00:00.000Z")
+
+    async def test_engine_timestamp_epoch_milliseconds_is_normalized_to_same_utc_iso(self):
+        async def handler(request):
+            return response({
+                "api_version": "v1",
+                "data_timestamp": 1_798_761_600_000,
+                "data": {},
+            })
+
+        client = EngineClient("https://engine.example", transport=httpx.MockTransport(handler))
+        result = await client.health()
+        self.assertEqual(result.data_timestamp, "2027-01-01T00:00:00.000Z")
+
+    async def test_invalid_engine_timestamp_is_rejected(self):
+        async def handler(request):
+            return response({
+                "api_version": "v1",
+                "data_timestamp": "not-a-timestamp",
+                "data": {},
+            })
+
+        client = EngineClient("https://engine.example", transport=httpx.MockTransport(handler))
+        with self.assertRaisesRegex(EngineResponseError, "Unix epoch"):
+            await client.health()
+
+
 if __name__ == "__main__":
     unittest.main()
