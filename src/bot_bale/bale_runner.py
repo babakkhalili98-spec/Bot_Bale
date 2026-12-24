@@ -18,17 +18,6 @@ from .conversation import ConversationKey
 from .sqlite_store import SQLiteConversationStore
 
 
-async def fallback(message: IncomingMessage) -> str:
-    return (
-        await assistant(message)
-        if assistant is not None
-        else "دستیار هوش مصنوعی هنوز پیکربندی نشده است. برای فعال‌سازی پاسخ‌گویی، "
-             "سه مقدار ASSISTANT_API_BASE_URL، ASSISTANT_API_KEY و ASSISTANT_MODEL "
-             "را در فایل محلی .env تنظیم کن. فرمان‌های اطلاعات موتور نیز فقط پس از "
-             "راه‌اندازی API واقعی موتور فعال می‌شوند."
-    )
-
-
 async def start() -> None:
     load_dotenv()
     logging.basicConfig(
@@ -42,6 +31,17 @@ async def start() -> None:
     engine_client = EngineClient.from_env() if os.getenv("ENGINE_API_BASE_URL", "").strip() else None
     history_store = SQLiteConversationStore(os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3"))
     assistant = OpenAICompatibleAssistant.from_env(history_store)
+
+    async def assistant_fallback(message: IncomingMessage) -> str:
+        if assistant is not None:
+            return await assistant(message)
+        return (
+            "دستیار هوش مصنوعی هنوز پیکربندی نشده است. برای فعال‌سازی پاسخ‌گویی، "
+            "سه مقدار ASSISTANT_API_BASE_URL، ASSISTANT_API_KEY و ASSISTANT_MODEL "
+            "را در فایل محلی .env تنظیم کن. فرمان‌های اطلاعات موتور نیز فقط پس از "
+            "راه‌اندازی API واقعی موتور فعال می‌شوند."
+        )
+
     adapter = BaleAdapter(token)
     try:
         identity = await adapter.get_me()
@@ -50,7 +50,7 @@ async def start() -> None:
             identity.get("username", "(not provided)"),
             identity.get("id", "(not provided)"),
         )
-        router = CommandRouter(fallback)
+        router = CommandRouter(assistant_fallback)
         router.register("/start", help_command)
         router.register("/help", help_command)
         async def forget_command(message: IncomingMessage) -> str:
