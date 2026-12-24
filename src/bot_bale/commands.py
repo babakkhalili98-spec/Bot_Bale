@@ -23,7 +23,8 @@ class CommandRouter:
     async def __call__(self, message: IncomingMessage) -> str:
         words = (message.text or "").split(maxsplit=1)
         if words:
-            handler = self._commands.get(words[0].casefold())
+            command_name = words[0].split("@", 1)[0].casefold()
+            handler = self._commands.get(command_name)
             if handler is not None:
                 return await handler(message)
         return await self._fallback(message)
@@ -33,5 +34,5 @@ async def help_command(message: IncomingMessage) -> str:
     return (
         "راهنمای ربات\n"
         "پیام متنی بفرستید یا از فرمان /help استفاده کنید.\n"
-        "قابلیت‌های اتصال به موتور و دستیار به‌تدریج فعال می‌شوند."
+        "برای پاک‌کردن حافظه گفت‌وگوی خود از /forget استفاده کنید."
     )
