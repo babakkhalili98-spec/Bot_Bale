@@ -34,6 +34,7 @@ class OpenAICompatibleAssistant:
         store: SQLiteConversationStore,
         timeout: float = 45.0,
         max_history_turns: int = 8,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not base_url.startswith(("https://", "http://")):
             raise AssistantConfigurationError("ASSISTANT_API_BASE_URL must be an HTTP(S) URL")
@@ -45,6 +46,7 @@ class OpenAICompatibleAssistant:
         self._store = store
         self._timeout = timeout
         self._max_history_turns = max_history_turns
+        self._transport = transport
 
     @classmethod
     def from_env(cls, store: SQLiteConversationStore) -> "OpenAICompatibleAssistant | None":
@@ -73,7 +75,7 @@ class OpenAICompatibleAssistant:
             "temperature": 0.2,
         }
         try:
-            async with httpx.AsyncClient(timeout=self._timeout, follow_redirects=False) as client:
+            async with httpx.AsyncClient(timeout=self._timeout, transport=self._transport, follow_redirects=False) as client:
                 response = await client.post(
                     self._url,
                     json=payload,
