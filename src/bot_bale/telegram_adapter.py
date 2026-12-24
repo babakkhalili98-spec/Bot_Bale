@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 
 from .models import IncomingMessage, MessageKind, OutgoingText
+from .time_utils import normalize_timestamp
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,7 @@ class TelegramAdapter:
             kind=kind,
             text=text,
             media_file_id=media_id,
-            received_at=datetime.now(timezone.utc),
+            received_at=normalize_timestamp(message.get("date")),
             reply_to_message_id=str(reply_id) if reply_id is not None else None,
         )
 
