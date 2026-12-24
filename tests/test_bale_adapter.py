@@ -1,0 +1,48 @@
+import unittest
+
+from bot_bale.bale_adapter import BaleAdapter
+from bot_bale.models import MessageKind
+
+
+class BaleNormalizationTests(unittest.TestCase):
+    def test_text_update(self):
+        message = BaleAdapter._normalize({
+            "update_id": 1,
+            "message": {
+                "message_id": 12,
+                "chat": {"id": 100},
+                "from": {"id": 200},
+                "text": "سلام",
+            },
+        })
+        self.assertEqual(message.platform, "bale")
+        self.assertEqual(message.chat_id, "100")
+        self.assertEqual(message.user_id, "200")
+        self.assertEqual(message.kind, MessageKind.TEXT)
+        self.assertEqual(message.text, "سلام")
+
+    def test_voice_update(self):
+        message = BaleAdapter._normalize({
+            "message": {
+                "message_id": 13,
+                "chat": {"id": 100},
+                "from": {"id": 200},
+                "voice": {"file_id": "voice-file"},
+            },
+        })
+        self.assertEqual(message.kind, MessageKind.VOICE)
+        self.assertEqual(message.media_file_id, "voice-file")
+
+    def test_unsupported_update_is_normalized(self):
+        message = BaleAdapter._normalize({
+            "message": {
+                "message_id": 14,
+                "chat": {"id": 100},
+                "from": {"id": 200},
+                "photo": [{"file_id": "photo-file"}],
+            },
+        })
+        self.assertEqual(message.kind, MessageKind.UNSUPPORTED)
+
+    def test_updates_without_message_are_ignored(self):
+        self.assertIsNone(BaleAdapter._normalize({"update_id": 2}))
