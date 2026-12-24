@@ -11,6 +11,8 @@ from urllib.parse import quote, urlsplit
 
 import httpx
 
+from .time_utils import timestamp_to_iso8601
+
 
 class EngineClientError(Exception):
     """Base error for engine communication and contract failures."""
@@ -131,8 +133,13 @@ class EngineClient:
             raise EngineResponseError("Engine response is missing data")
         timestamp = payload.get("data_timestamp")
         request_id = payload.get("request_id")
-        if timestamp is not None and not isinstance(timestamp, str):
-            raise EngineResponseError("data_timestamp must be a string")
+        if timestamp is not None:
+            try:
+                timestamp = timestamp_to_iso8601(timestamp)
+            except ValueError as exc:
+                raise EngineResponseError(
+                    "data_timestamp must be Unix epoch seconds/milliseconds or ISO-8601"
+                ) from exc
         if request_id is not None and not isinstance(request_id, str):
             raise EngineResponseError("request_id must be a string")
         return EngineResponse(version, payload["data"], timestamp, request_id)
