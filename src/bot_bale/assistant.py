@@ -100,3 +100,8 @@ class OpenAICompatibleAssistant:
 
         self._store.append(key, Turn(message.text or "", answer))
         return answer.strip()
+
+    def clear_history(self, message: IncomingMessage) -> None:
+        """Clear only the requesting user's conversation history."""
+        key = ConversationKey(message.platform, message.chat_id, message.user_id)
+        self._store.clear(key)
