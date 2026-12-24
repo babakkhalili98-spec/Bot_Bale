@@ -13,7 +13,7 @@ This document proposes an HTTP/JSON boundary for Bot_Bale. It is not evidence th
 - Signal state, invalidation reason, analysis, DNA, score, research status, and performance results must come from the engine. Bot_Bale must not infer or recalculate them.
 - Conversation history is contextual only. It must never override a newer engine response.
 - Missing or unknown fields must be displayed as unavailable, not guessed.
-- All timestamps must be ISO 8601 with an explicit UTC offset or `Z`.
+- Canonical timestamps are UTC ISO-8601 with `Z`. Bot_Bale normalizes incoming Unix epoch seconds or milliseconds to this canonical form at the boundary.
 
 ## 2. Transport and versioning
 
@@ -112,7 +112,7 @@ Proposed list endpoints should support bounded `limit` and an opaque `cursor`. F
 
 - Responses must include `api_version` and a schema/version identifier.
 - The current client validates `api_version`, the presence of `data`, and the types of optional envelope metadata. Domain-specific schema validation must be added after the engine publishes its definitive schemas.
-- Unknown additive fields may be ignored; missing required fields, invalid types, unsupported major versions and malformed timestamps must produce a typed client error. Timestamp format validation remains pending the agreed schema.
+- Unknown additive fields may be ignored; missing required fields, invalid types, unsupported major versions and malformed timestamps must produce a typed client error. Timestamp parsing accepts ISO-8601 and Unix epoch seconds/milliseconds, then normalizes to UTC ISO-8601 with `Z`.
 - Identifiers are opaque strings; Bot_Bale must not derive or rewrite them.
 - The client must preserve the engine's original status and timestamps.
 
