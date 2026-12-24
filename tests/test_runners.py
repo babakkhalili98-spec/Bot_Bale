@@ -24,7 +24,7 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         fake_adapter.close.assert_awaited_once()
 
         dispatcher = fake_adapter.polling_loop.await_args.args[0]
-        self.assertTrue(callable(dispatcher))
+        self.assertTrue(callable(getattr(dispatcher, "dispatch", None)))
         return dispatcher
 
     async def test_telegram_runner_starts_and_routes_help(self):
