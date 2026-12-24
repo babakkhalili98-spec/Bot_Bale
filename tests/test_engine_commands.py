@@ -86,6 +86,23 @@ class EngineCommandTests(unittest.IsolatedAsyncioTestCase):
         client.performance_report.assert_awaited_once_with(period="week")
         client.research.assert_awaited_once_with(status="testing")
 
+    async def test_report_supports_requested_periods_and_persian_aliases(self):
+        client = AsyncMock()
+        client.performance_report.return_value = EngineResponse("v1", {"period": "3m"})
+        router, _ = await self.make_router(client)
+        await router(incoming("/report 3m"))
+        await router(incoming("/report سه‌ماه"))
+        self.assertEqual(client.performance_report.await_count, 2)
+        self.assertEqual(client.performance_report.await_args_list[0].kwargs, {"period": "3m"})
+        self.assertEqual(client.performance_report.await_args_list[1].kwargs, {"period": "3m"})
+
+    async def test_report_rejects_unknown_period_without_engine_request(self):
+        client = AsyncMock()
+        router, _ = await self.make_router(client)
+        answer = await router(incoming("/report forever"))
+        self.assertIn("بازه گزارش معتبر نیست", answer)
+        client.performance_report.assert_not_awaited()
+
     async def test_engine_errors_are_reported_without_crashing(self):
         from bot_bale.engine_client import EngineTransportError
         client = AsyncMock()
