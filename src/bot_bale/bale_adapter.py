@@ -12,6 +12,7 @@ from typing import Any
 import httpx
 
 from .models import IncomingMessage, MessageKind, OutgoingText
+from .time_utils import normalize_timestamp
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ class BaleAdapter:
             platform="bale", user_id=str(user_id), chat_id=str(chat_id),
             message_id=str(message_id), kind=kind, text=text,
             media_file_id=media_id,
-            received_at=datetime.now(timezone.utc),
+            received_at=normalize_timestamp(message.get("date")),
         )
 
     async def get_updates(self, *, long_poll_timeout: int = 25) -> list[dict[str, Any]]:
