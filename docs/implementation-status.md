@@ -8,13 +8,13 @@ Working branch: development
 - Shared message models, dispatcher, command router, and separate Bale/Telegram long-polling adapters.
 - Canonical UTC timestamp handling: accepts Unix seconds, milliseconds, ISO-8601; normalizes to UTC-aware datetimes.
 - Platform message timestamps now come from each platform's message date field.
-- Read-only EngineClient scaffold and commands for status, signals, signal detail, analysis, DNA, reports, and research. Routes remain provisional until the engine exposes them.
+- Read-only EngineClient scaffold and commands for status, signals, signal detail, analysis, DNA, reports, and research. Report periods are restricted to yesterday, week, month, 3m, 6m, and year, with Persian aliases; routes remain provisional until the engine exposes them.
 - OpenAI-compatible text-assistant adapter, activated only when all three provider settings are present.
 - SQLite conversation history wired into both platform runners, isolated by platform/chat/user and bounded to the latest 10 turns by default.
 - /forget clears only the requesting user's conversation history.
 - Command parsing accepts platform addressing syntax such as /help@botname.
 - Provider failures/timeouts return controlled Persian error messages; failed responses are not stored as successful turns.
-- CI tests cover assistant request/response, conversation continuity, persistence, provider errors, timestamp normalization, and command routing.
+- CI tests cover assistant request/response, conversation continuity, persistence, provider errors, timestamp normalization, command routing, and all six report periods with Persian aliases.
 
 ## Partially implemented / configuration-dependent
 
