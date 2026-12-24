@@ -8,17 +8,24 @@ import os
 from dotenv import load_dotenv
 
 from .bale_adapter import BaleAdapter
+from .assistant import OpenAICompatibleAssistant
 from .commands import CommandRouter, help_command
 from .core import MessageDispatcher
 from .engine_client import EngineClient
 from .engine_commands import register_engine_commands
 from .models import IncomingMessage
+from .conversation import ConversationKey
+from .sqlite_store import SQLiteConversationStore
 
 
 async def fallback(message: IncomingMessage) -> str:
     return (
-        "پیامت دریافت شد. برای دریافت اطلاعات موتور از فرمان‌های /signals، "
-        "/analysis و /engine-status استفاده کنید."
+        await assistant(message)
+        if assistant is not None
+        else "دستیار هوش مصنوعی هنوز پیکربندی نشده است. برای فعال‌سازی پاسخ‌گویی، "
+             "سه مقدار ASSISTANT_API_BASE_URL، ASSISTANT_API_KEY و ASSISTANT_MODEL "
+             "را در فایل محلی .env تنظیم کن. فرمان‌های اطلاعات موتور نیز فقط پس از "
+             "راه‌اندازی API واقعی موتور فعال می‌شوند."
     )
 
 
@@ -33,6 +40,8 @@ async def start() -> None:
         raise RuntimeError("BALE_BOT_TOKEN is missing. Set it in your local .env file.")
 
     engine_client = EngineClient.from_env() if os.getenv("ENGINE_API_BASE_URL", "").strip() else None
+    history_store = SQLiteConversationStore(os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3"))
+    assistant = OpenAICompatibleAssistant.from_env(history_store)
     adapter = BaleAdapter(token)
     try:
         identity = await adapter.get_me()
@@ -44,8 +53,13 @@ async def start() -> None:
         router = CommandRouter(fallback)
         router.register("/start", help_command)
         router.register("/help", help_command)
+        async def forget_command(message: IncomingMessage) -> str:
+            history_store.clear(ConversationKey(message.platform, message.chat_id, message.user_id))
+            return "حافظه گفت‌وگوی همین حساب پاک شد."
+        router.register("/forget", forget_command)
         register_engine_commands(router, engine_client)
         dispatcher = MessageDispatcher(text_handler=router)
         await adapter.polling_loop(dispatcher)
     finally:
         await adapter.close()
+        history_store.close()
