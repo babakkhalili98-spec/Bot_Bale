@@ -11,3 +11,7 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+
+# Local conversation data and databases
+*.sqlite3
+*.db
