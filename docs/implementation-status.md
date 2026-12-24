@@ -1,49 +1,63 @@
 # Bot_Bale Implementation Status
 
 Last reviewed: 2026-12-25
-Working branch: `development`
+Working branch: development
 
-## Implemented and covered by unit tests
+## Implemented and unit-tested
 
 - Shared message models, dispatcher, command router, and separate Bale/Telegram long-polling adapters.
-- Read-only EngineClient scaffold and command handlers for status, signals, signal detail, analysis, DNA, reports, and research.
-- Explicit handling for an unconfigured or unavailable engine; no fabricated engine data.
-- SQLite conversation-store implementation (the store exists, but is not yet wired into either runner).
-- Canonical timestamp utility: internally UTC-aware `datetime`; accepts Unix epoch seconds, Unix epoch milliseconds, and ISO-8601; emits UTC ISO-8601 with `Z`.
-- Bale and Telegram inbound messages now use the platform message's `date` field rather than the bot's receive time.
-- CI runs on pushes to `development` as well as `main`.
+- Canonical UTC timestamp handling: accepts Unix seconds, milliseconds, ISO-8601; normalizes to UTC-aware datetimes.
+- Platform message timestamps now come from each platform's message date field.
+- Read-only EngineClient scaffold and commands for status, signals, signal detail, analysis, DNA, reports, and research. Routes remain provisional until the engine exposes them.
+- OpenAI-compatible text-assistant adapter, activated only when all three provider settings are present.
+- SQLite conversation history wired into both platform runners, isolated by platform/chat/user and bounded to the latest 10 turns by default.
+- /forget clears only the requesting user's conversation history.
+- Command parsing accepts platform addressing syntax such as /help@botname.
+- Provider failures/timeouts return controlled Persian error messages; failed responses are not stored as successful turns.
+- CI tests cover assistant request/response, conversation continuity, persistence, provider errors, timestamp normalization, and command routing.
 
-## Partially implemented
+## Partially implemented / configuration-dependent
 
-- Voice messages are recognized and routed through an injectable transcription callback. Platform file download and a real speech-to-text provider are not wired.
-- Engine command/client scaffolding is present, but the contract routes remain proposals until AI_Signal_Engine publishes matching HTTP endpoints and schemas.
-- Conversation persistence exists as a standalone SQLite component, but runners do not yet create/use it and no AI assistant consumes prior turns.
-- Research commands can read engine research data if the API exists; there is no approved write path for submitting hypotheses to the engine.
+- AI text Q&A works only after configuring an OpenAI-compatible endpoint, API key, and model in the local .env. No provider is selected and no paid API use is assumed by default.
+- The assistant has bounded conversation context but no live tool bridge to the signal engine. Use the explicit engine commands for engine data.
+- Voice messages are recognized, but downloading media and transcription are not implemented.
+- Engine API command/client scaffolding is present, but no matching HTTP API server/routes currently exist in AI_Signal_Engine.
+- Report rendering is generic JSON formatting until real engine schemas are available.
 
 ## Blocked by external integration or configuration
 
-1. **Live engine connection:** the current AI_Signal_Engine `development` tree has no HTTP API server/routes. Do not configure the proposed paths as if they were live.
-2. **AI conversation service:** a model provider, local configuration, and credentials are required. No provider or paid API usage is assumed.
-3. **Voice transcription:** requires platform media-download support plus a configured transcription provider and credentials.
-4. **Live Bale/Telegram smoke tests:** require bot tokens stored locally in an untracked `.env`; tokens must not be committed or pasted into chat.
-5. **Always-on deployment:** current runners are local long-polling processes. GitHub Actions test workflows are not a persistent bot host.
-6. **Production research submission:** requires an explicit, authenticated, audited R&D intake interface. The bot must not mutate engine rules or signals.
-7. **Full performance reports:** formatting can be finalized only against the engine's actual response schema and verified data; the bot must display engine-computed figures rather than calculate trading results itself.
+1. AI service requires a user-selected compatible provider and local credentials. Never commit secrets or paste them into chat.
+2. Live engine connection is blocked because AI_Signal_Engine development currently has no operational HTTP API server/routes.
+3. Voice transcription requires platform media-download support and a configured speech-to-text provider.
+4. Live Bale/Telegram smoke tests require bot tokens in local .env.
+5. Always-on deployment: runners are local long-polling processes; GitHub Actions is used for tests, not as a persistent bot host.
+6. Research submission requires an authenticated, audited engine-side intake endpoint. The bot must not mutate engine rules or signals.
+7. Full performance reports require verified engine response schemas; the bot must display engine-computed figures and must not calculate trading results itself.
+
+## Required local configuration
+
+Copy .env.example to .env. Configure only the platform and services you actually use:
+
+- BALE_BOT_TOKEN or TELEGRAM_BOT_TOKEN
+- ASSISTANT_API_BASE_URL
+- ASSISTANT_API_KEY
+- ASSISTANT_MODEL
+- Optional: BOT_HISTORY_DB (defaults to data/conversations.sqlite3)
 
 ## Safety boundaries
 
 - Bale and Telegram only; Rubika is out of scope.
 - Text replies only. No voice replies, live voice calls, or audio conversations.
 - Engine access remains read-only. No real or simulated orders, no signal mutation, and no independent trading calculations.
-- Hypotheses must remain hypotheses until the engine's documented research process validates them.
+- Engine data must come from the engine; model-generated guesses are not authoritative.
+- Hypotheses remain hypotheses until the engine's documented research process validates them.
 
 ## Next implementation order
 
-1. Complete provider-neutral assistant and conversation-history interfaces, then wire SQLite persistence into both runners.
-2. Add safe media download interfaces for Bale and Telegram; connect transcription only after a provider is configured.
-3. Coordinate and implement the real read-only API in AI_Signal_Engine; then validate every client route against engine-side contract tests.
-4. Add authenticated research-intake only after an engine-side audited endpoint exists.
-5. Add admin diagnostics, access controls, retention controls, deployment instructions, and real-token smoke tests.
-6. Validate report periods and report formatting against actual engine data and schema.
+1. Add voice media download and speech-to-text after provider choice.
+2. Implement the real read-only API in AI_Signal_Engine and validate client routes against engine-side contract tests.
+3. Add a controlled, authenticated research-intake path only after the engine exposes an audited endpoint.
+4. Add access controls, retention policy configuration, diagnostics, deployment instructions, and real-token smoke tests.
+5. Finalize performance report formatting against actual engine data and schema.
 
-Passing Bot_Bale unit tests proves the local code paths covered by those tests; it does not prove live platform connectivity, transcription, AI responses, or engine API availability.
+Passing unit tests proves only the covered local code paths; it does not prove live platform connectivity, external model credentials, transcription, or engine API availability.
