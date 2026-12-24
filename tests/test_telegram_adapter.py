@@ -69,3 +69,15 @@ class TelegramOutgoingMessageTests(unittest.TestCase):
         )
         self.assertEqual(message.chat_id, "100")
         self.assertEqual(message.reply_to_message_id, "9")
+
+    def test_platform_message_date_is_normalized_from_unix_seconds(self):
+        message = TelegramAdapter._normalize({
+            "message": {
+                "message_id": 99,
+                "date": 1_798_761_600,
+                "chat": {"id": 100},
+                "from": {"id": 200},
+                "text": "timestamp test",
+            },
+        })
+        self.assertEqual(message.received_at.isoformat(), "2027-01-01T00:00:00+00:00")
