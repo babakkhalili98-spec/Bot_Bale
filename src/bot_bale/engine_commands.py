@@ -89,8 +89,25 @@ class EngineCommandService:
     async def report(self, message) -> str:
         parts = (message.text or "").split()
         if len(parts) > 2:
-            return "قالب فرمان: /report [PERIOD]"
-        params = {"period": parts[1].lower()} if len(parts) == 2 else {}
+            return "قالب فرمان: /report [yesterday|week|month|3m|6m|year]"
+        aliases = {
+            "yesterday": "yesterday", "day": "yesterday", "روز": "yesterday", "دیروز": "yesterday",
+            "week": "week", "هفته": "week", "هفتگی": "week",
+            "month": "month", "ماه": "month", "ماهانه": "month",
+            "3m": "3m", "3mo": "3m", "سه‌ماه": "3m", "سهماهه": "3m",
+            "6m": "6m", "6mo": "6m", "شش‌ماه": "6m", "ششماهه": "6m",
+            "year": "year", "سال": "year", "سالانه": "year",
+        }
+        if len(parts) == 2:
+            requested = parts[1].casefold()
+            if requested not in aliases:
+                return (
+                    "بازه گزارش معتبر نیست. مقادیر مجاز: yesterday، week، month، "
+                    "3m، 6m و year."
+                )
+            params = {"period": aliases[requested]}
+        else:
+            params = {}
         operation = self._client.performance_report if self._client else None
         return await self._request(operation, "گزارش عملکرد موتور", **params) if operation else await self._request(None, "گزارش عملکرد موتور")
 
