@@ -87,3 +87,20 @@ Keep `.env` on your own computer. Never commit real tokens or API keys, and neve
 - Separate observed facts, model interpretations, and unverified hypotheses.
 - Preserve source timestamps and engine identifiers in answers.
 - Never treat a preliminary market condition as a confirmed signal.
+
+
+## Engine-backed commands
+
+Both platform runners register the same read-only engine commands:
+
+- `/engine-status`
+- `/signals [SYMBOL] [LIMIT]`
+- `/signal SIGNAL_ID`
+- `/analysis SYMBOL [TIMEFRAME]`
+- `/dna SYMBOL`
+- `/report [PERIOD]`
+- `/research [STATUS]`
+
+Set `ENGINE_API_BASE_URL` (and optionally `ENGINE_API_TOKEN`) in the local, untracked `.env` file to configure the client. If the base URL is absent, engine commands explicitly report that no engine data was fetched. If the proposed API is unavailable or incompatible, the bot reports the read error rather than showing fabricated data.
+
+**Important:** The API routes are still proposed, not confirmed as implemented by AI_Signal_Engine. These command handlers and tests validate Bot_Bale's routing and formatting only; they do not prove live engine connectivity.
