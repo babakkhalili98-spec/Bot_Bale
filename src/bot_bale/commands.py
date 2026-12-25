@@ -1,5 +1,4 @@
-"""Platform-neutral commands. Unknown input is left to the assistant."""
-
+"""Platform-neutral command routing with optional fail-closed access control."""
 from collections.abc import Awaitable, Callable
 
 from .models import IncomingMessage
@@ -8,9 +7,18 @@ Handler = Callable[[IncomingMessage], Awaitable[str]]
 
 
 class CommandRouter:
-    def __init__(self, fallback: Handler) -> None:
+    def __init__(
+        self,
+        fallback: Handler,
+        *,
+        allowed_user_ids: set[str] | frozenset[str] | None = None,
+        public_commands: set[str] | frozenset[str] = frozenset({"/start", "/help", "/whoami"}),
+    ) -> None:
         self._fallback = fallback
         self._commands: dict[str, Handler] = {}
+        self._access_control_enabled = allowed_user_ids is not None
+        self._allowed_user_ids = frozenset(str(value) for value in (allowed_user_ids or set()))
+        self._public_commands = frozenset(command.casefold() for command in public_commands)
 
     def register(self, command: str, handler: Handler) -> None:
         if not command.startswith("/") or len(command) < 2 or any(c.isspace() for c in command):
@@ -22,20 +30,38 @@ class CommandRouter:
 
     async def __call__(self, message: IncomingMessage) -> str:
         words = (message.text or "").split(maxsplit=1)
-        if words:
-            command_name = words[0].split("@", 1)[0].casefold()
-            handler = self._commands.get(command_name)
-            if handler is not None:
-                return await handler(message)
+        command_name = words[0].split("@", 1)[0].casefold() if words else ""
+        if self._access_control_enabled:
+            is_public = command_name in self._public_commands
+            is_owner = bool(self._allowed_user_ids) and str(message.user_id) in self._allowed_user_ids
+            if not is_public and not is_owner:
+                return (
+                    "دسترسی این ربات محدود به مالک مجاز است. "
+                    "برای دریافت شناسه حساب خود از /whoami استفاده کنید؛ "
+                    "تا زمان ثبت شناسه مالک، فقط راهنما و شناسه قابل مشاهده است."
+                )
+        handler = self._commands.get(command_name)
+        if handler is not None:
+            return await handler(message)
         return await self._fallback(message)
 
 
 async def help_command(message: IncomingMessage) -> str:
     return (
         "راهنمای ربات\n"
-        "پیام متنی بفرستید یا از فرمان /help استفاده کنید.\n"
-        "فرمان‌ها: /help، /forget، /bot-status، /engine-status، /signals [SYMBOL] [LIMIT]، /signal [ID]، "
+        "برای مشاهده شناسه حساب از /whoami استفاده کنید.\n"
+        "فرمان‌ها: /help، /whoami، /forget، /bot-status، /engine-status، /signals [SYMBOL] [LIMIT]، /signal [ID]، "
         "/analysis [SYMBOL] [TIMEFRAME]، /dna [SYMBOL]، /report [PERIOD]، /research [STATUS]، /hypothesis [TEXT]، /research-inbox، /clear-research-inbox و /rnd-report.\n"
         "بازه‌های گزارش: yesterday، week، month، 3m، 6m و year.\n"
         "برای پاک‌کردن حافظه گفت‌وگوی خود از /forget استفاده کنید."
+    )
+
+
+async def whoami_command(message: IncomingMessage) -> str:
+    return (
+        "شناسه‌های این گفت‌وگو برای تنظیم دسترسی مالک:\n"
+        f"Platform: {message.platform}\n"
+        f"User ID: {message.user_id}\n"
+        f"Chat ID: {message.chat_id}\n"
+        "این شناسه‌ها را فقط در فایل محلی .env خود وارد کنید؛ در چت یا GitHub منتشر نکنید."
     )
