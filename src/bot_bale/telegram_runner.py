@@ -35,7 +35,7 @@ async def start() -> None:
 
     engine_client = EngineClient.from_env() if os.getenv("ENGINE_API_BASE_URL", "").strip() else None
     history_db_path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
-    history_store = SQLiteConversationStore(history_db_path)
+    history_store = SQLiteConversationStore.from_env()
     research_inbox = ResearchInbox(history_db_path)
     assistant = OpenAICompatibleAssistant.from_env(history_store, engine_client)
 
