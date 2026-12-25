@@ -13,12 +13,14 @@ LABELS = {
     "max_drawdown": "حداکثر افت سرمایه", "data_completeness": "کامل‌بودن داده", "methodology": "روش محاسبه",
 }
 
+
 def _display(value: Any) -> str:
     if value is None:
         return "در داده موتور موجود نیست"
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"), default=str)
     return str(value)
+
 
 def format_performance_report(data: Any) -> str:
     """Format engine fields as-is; do not calculate or infer missing metrics."""
@@ -55,11 +57,16 @@ def format_performance_report(data: Any) -> str:
         for item in breakdown[:20]:
             if isinstance(item, dict):
                 label = item.get("label", item.get("name", "بدون عنوان"))
-                details = "، ".join(f"{k}={_display(v)}" for k, v in item.items() if k not in {"label", "name"})
-                lines.append(f"  {label}: {details or \"جزئیات ثبت نشده\"}")
+                details = "، ".join(
+                    f"{k}={_display(v)}" for k, v in item.items()
+                    if k not in {"label", "name"}
+                )
+                if not details:
+                    details = "جزئیات ثبت نشده"
+                lines.append(f"  {label}: {details}")
             else:
                 lines.append(f"  {_display(item)}")
     if len(lines) == 1:
         lines.append("ساختار داده گزارش هنوز با قالب نمایشی ربات تطبیق داده نشده است.")
         lines.append(json.dumps(data, ensure_ascii=False, indent=2, default=str))
-    return "\\n".join(lines)
+    return "\n".join(lines)
