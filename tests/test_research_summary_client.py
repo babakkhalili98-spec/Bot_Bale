@@ -15,7 +15,21 @@ class ResearchSummaryClientTests(unittest.IsolatedAsyncioTestCase):
             "scope": {"symbols": ["BTCUSDT"], "timeframes": ["2h", "4h"]},
             "summary": {"evaluations": 120},
             "coverage": [{"status": "VALID"}, {"status": "REJECTED"}],
-            "dna_state": "RESEARCH_ONLY_PENDING_USER_APPROVAL",
+            "dna_state": "RESEARCH_ONLY_AWAITING_USER_APPROVAL",
+            "review_candidate_count": 1,
+            "review_candidates": [{
+                "proposal_id": "0123456789abcdef",
+                "scope": {"symbol": "BTCUSDT", "timeframe": "2h",
+                          "direction": "BUY", "tool": "ema_cross", "horizon_bars": 3},
+                "metrics": {
+                    "train": {"samples": 40, "mean_forward_return": 0.01,
+                              "median_forward_return": 0.005, "directional_hit_rate": 0.6},
+                    "validation": {"samples": 35, "mean_forward_return": 0.02,
+                                   "median_forward_return": 0.01, "directional_hit_rate": 0.65},
+                    "oos": {"samples": 32, "mean_forward_return": 0.015,
+                            "median_forward_return": 0.01, "directional_hit_rate": 0.62},
+                },
+            }],
         }
         async def handler(request):
             return httpx.Response(200, json=payload)
@@ -25,6 +39,9 @@ class ResearchSummaryClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("test-run", rendered)
         self.assertIn("ارزیابی‌ها: 120", rendered)
         self.assertIn("بدون سفارش", rendered)
+        self.assertIn("0123456789abcdef", rendered)
+        self.assertIn("اعتبارسنجی", rendered)
+        self.assertIn("آزمون خارج از نمونه", rendered)
 
     async def test_invalid_payload_is_rejected(self):
         async def handler(request):
