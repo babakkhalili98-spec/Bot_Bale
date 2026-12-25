@@ -81,6 +81,18 @@ def format_rnd_summary(payload: dict) -> str:
         f"نامزدهای بررسی انسانی: {payload.get('review_candidate_count', 0)}",
         "برای انتقال هر مورد به DNA پژوهشی، گزارش کامل را بررسی کن و سپس فقط همان شناسه را با /rnd-approve تأیید کن.",
     ]
+    conflict_report = payload.get("dna_conflict_report") or {}
+    matches = conflict_report.get("matches") or []
+    lines.extend(["", "بررسی تشابه و تعارض DNA:",
+                  f"نامزدهای دارای تطبیق: {conflict_report.get('matched_candidates', 0)}",
+                  f"تعداد موارد نیازمند بررسی: {len(matches)}"])
+    for match in matches[:10]:
+        lines.append(
+            f"- {match.get('status')}: {match.get('proposal_id')} در برابر "
+            f"{match.get('existing_proposal_id')} | {match.get('scope')}"
+        )
+    if matches:
+        lines.append("این موارد خودکار وارد یا جایگزین DNA نمی‌شوند؛ مقایسه شواهد و تصمیم انسانی لازم است.")
     candidates = payload.get("review_candidates") or []
     for item in candidates[:5]:
         scope_item = item.get("scope") or {}
