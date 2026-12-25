@@ -19,9 +19,10 @@ Working branch: development
 ## Partially implemented / configuration-dependent
 
 - AI text Q&A works only after configuring an OpenAI-compatible endpoint, API key, and model in the local .env. No provider is selected and no paid API use is assumed by default.
-- The assistant has bounded conversation context but no live tool bridge to the signal engine. Use the explicit engine commands for engine data.
+- The assistant has bounded per-user context and a bounded OpenAI-compatible function-calling bridge to read-only engine GET methods. Tools cover health, signal listing/detail, analysis, asset DNA, performance reports, and research reads. They are enabled only when ENGINE_API_BASE_URL is configured; actual results still require the engine-side API and a provider that supports function calling.
 - Voice input/transcription code remains optional and configuration-dependent. Per current project scope, audio-related tests have been removed from the test suite; no claim is made that voice handling has been verified.
 - /bot-status reports configuration readiness without exposing credentials or endpoint URLs.
+- /hypothesis stores a user-scoped local draft in SQLite; /research-inbox lists only that user's recent drafts. Neither command submits data to the engine.
 - Engine API command/client scaffolding is present, but no matching HTTP API server/routes currently exist in AI_Signal_Engine.
 - Performance reports use a structured display for engine-supplied counts, rates, gross/net P&L, fees, slippage, compounded return, drawdown, methodology, data completeness, breakdowns, and an engine-supplied equity curve sparkline. The draft response schema is documented; values are never calculated by the bot.
 
@@ -29,7 +30,7 @@ Working branch: development
 
 1. AI service requires a user-selected compatible provider and local credentials. Never commit secrets or paste them into chat.
 2. Live engine connection is blocked because AI_Signal_Engine development currently has no operational HTTP API server/routes.
-3. Voice input is outside the current automated test scope. Do not treat its implementation as verified or spend the current development cycle on audio tests.
+3. Audio tests are intentionally excluded from the current test suite. Voice input remains unverified and is not part of this development cycle.
 4. Live Bale/Telegram smoke tests require bot tokens in local .env.
 5. Always-on deployment: runners are local long-polling processes; GitHub Actions is used for tests, not as a persistent bot host.
 6. Research submission requires an authenticated, audited engine-side intake endpoint. The bot must not mutate engine rules or signals.
