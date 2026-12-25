@@ -53,7 +53,7 @@ pip install -e ".[dev]"
 python -m pytest -v
 ```
 
-Copy `.env.example` to `.env`. Set the platform token and, if you want natural-language Q&A, configure all three assistant variables: `ASSISTANT_API_BASE_URL`, `ASSISTANT_API_KEY`, and `ASSISTANT_MODEL`. To enable voice input, also configure `STT_API_BASE_URL`, `STT_API_KEY`, and `STT_MODEL`; `STT_LANGUAGE` defaults to `fa` and `STT_MAX_AUDIO_BYTES` defaults to 20 MiB. Both provider URLs must expose OpenAI-compatible `/chat/completions` and `/audio/transcriptions` routes respectively. Conversation history is stored locally in SQLite (default `data/conversations.sqlite3`) and `/forget` clears the current user's history. Then set the token for the platform you want to run:
+Copy `.env.example` to `.env`. Set the platform token and, if you want natural-language Q&A, configure all three assistant variables: `ASSISTANT_API_BASE_URL`, `ASSISTANT_API_KEY`, and `ASSISTANT_MODEL`. To enable voice input, also configure `STT_API_BASE_URL`, `STT_API_KEY`, and `STT_MODEL`; `STT_LANGUAGE` defaults to `fa` and `STT_MAX_AUDIO_BYTES` defaults to 20 MiB. Both provider URLs must expose OpenAI-compatible `/chat/completions` and `/audio/transcriptions` routes respectively. Conversation history is stored locally in SQLite (default `data/conversations.sqlite3`); `BOT_HISTORY_MAX_TURNS` sets the per-user retention cap (default 10, allowed 1–100), and `/forget` clears the current user's conversation history. Then set the token for the platform you want to run:
 
 - Bale: `BALE_BOT_TOKEN`
 - Telegram: `TELEGRAM_BOT_TOKEN`
