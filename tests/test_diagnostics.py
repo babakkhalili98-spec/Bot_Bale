@@ -30,5 +30,16 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertIn("توکن پلتفرم: تنظیم نشده", result)
 
 
+    def test_default_history_limit_matches_sqlite_default(self):
+        with patch.dict(os.environ, {}, clear=True):
+            result = bot_status("bale")
+        self.assertIn("سقف تاریخچه هر کاربر: 30 نوبت", result)
+
+    def test_invalid_history_limit_is_reported(self):
+        with patch.dict(os.environ, {"BOT_HISTORY_MAX_TURNS": "0"}, clear=True):
+            result = bot_status("bale")
+        self.assertIn("سقف تاریخچه هر کاربر: تنظیم نامعتبر نوبت", result)
+
+
 if __name__ == "__main__":
     unittest.main()
