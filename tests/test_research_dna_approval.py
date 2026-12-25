@@ -1,3 +1,4 @@
+import base64
 import json
 import unittest
 
@@ -42,7 +43,7 @@ class ApprovalTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/contents/data/research/dna_approvals/0123456789abcdef.json", str(calls[0].url))
         body = json.loads(calls[0].content)
         self.assertEqual(body["branch"], "development")
-        self.assertIn("APPROVE_RESEARCH_DNA", body["content"])
+        self.assertIn("APPROVE_RESEARCH_DNA", base64.b64decode(body["content"]).decode())
 
     async def test_command_requires_current_candidate(self):
         async def handler(request):
