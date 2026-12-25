@@ -27,6 +27,20 @@ class SQLiteStoreTests(unittest.TestCase):
             finally:
                 store.close()
 
+    def test_from_env_defaults_to_30_turns(self):
+        from unittest.mock import patch
+
+        with patch.dict("os.environ", {"BOT_HISTORY_DB": ":memory:"}, clear=True):
+            store = SQLiteConversationStore.from_env()
+            try:
+                key = ConversationKey("bale", "chat", "user")
+                for i in range(35):
+                    store.append(key, Turn(str(i), "reply"))
+                self.assertEqual(len(store.recent(key)), 30)
+                self.assertEqual(store.recent(key)[0].user_text, "5")
+            finally:
+                store.close()
+
     def test_from_env_uses_configurable_turn_limit(self):
         from unittest.mock import patch
 
