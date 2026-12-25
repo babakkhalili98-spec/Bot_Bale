@@ -48,7 +48,7 @@ class OpenAICompatibleAssistant:
         store: SQLiteConversationStore,
         engine_client: EngineClient | None = None,
         timeout: float = 45.0,
-        max_history_turns: int = 8,
+        max_history_turns: int = 30,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not base_url.startswith(("https://", "http://")):
