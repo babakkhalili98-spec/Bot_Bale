@@ -1,15 +1,15 @@
 """Run the initial Bale polling bot locally."""
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 
 from dotenv import load_dotenv
 
+from .access_control import AccessPolicy
 from .bale_adapter import BaleAdapter
 from .assistant import OpenAICompatibleAssistant
-from .commands import CommandRouter, help_command
+from .commands import CommandRouter, help_command, whoami_command
 from .core import MessageDispatcher
 from .diagnostics import bot_status
 from .engine_client import EngineClient
@@ -31,6 +31,7 @@ async def start() -> None:
     if not token:
         raise RuntimeError("BALE_BOT_TOKEN is missing. Set it in your local .env file.")
 
+    access_policy = AccessPolicy.from_env("bale")
     engine_client = EngineClient.from_env() if os.getenv("ENGINE_API_BASE_URL", "").strip() else None
     history_db_path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
     history_store = SQLiteConversationStore.from_env()
@@ -55,15 +56,22 @@ async def start() -> None:
             identity.get("username", "(not provided)"),
             identity.get("id", "(not provided)"),
         )
-        router = CommandRouter(assistant_fallback)
+        router = CommandRouter(
+            assistant_fallback,
+            allowed_user_ids=access_policy.allowed_user_ids,
+        )
         router.register("/start", help_command)
         router.register("/help", help_command)
+        router.register("/whoami", whoami_command)
+
         async def forget_command(message: IncomingMessage) -> str:
             history_store.clear(ConversationKey(message.platform, message.chat_id, message.user_id))
             return "حافظه گفت‌وگوی همین حساب پاک شد."
-        router.register("/forget", forget_command)
+
         async def status_command(message: IncomingMessage) -> str:
             return bot_status("bale")
+
+        router.register("/forget", forget_command)
         router.register("/bot-status", status_command)
         register_research_inbox_commands(router, research_inbox)
         register_engine_commands(router, engine_client)
