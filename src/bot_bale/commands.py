@@ -34,7 +34,7 @@ async def help_command(message: IncomingMessage) -> str:
     return (
         "راهنمای ربات\n"
         "پیام متنی بفرستید یا از فرمان /help استفاده کنید.\n"
-        "فرمان‌ها: /help، /forget، /engine-status، /signals [SYMBOL] [LIMIT]، /signal [ID]، "
+        "فرمان‌ها: /help، /forget، /bot-status، /engine-status، /signals [SYMBOL] [LIMIT]، /signal [ID]، "
         "/analysis [SYMBOL] [TIMEFRAME]، /dna [SYMBOL]، /report [PERIOD] و /research [STATUS].\n"
         "بازه‌های گزارش: yesterday، week، month، 3m، 6m و year.\n"
         "برای پاک‌کردن حافظه گفت‌وگوی خود از /forget استفاده کنید."
