@@ -10,6 +10,7 @@ from typing import Any, Mapping
 from urllib.parse import quote, urlsplit
 
 import httpx
+import json
 
 from .time_utils import timestamp_to_iso8601
 
@@ -50,6 +51,7 @@ class EngineClient:
         timeout: float = 10.0,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
+        max_response_bytes: int = 2 * 1024 * 1024,
     ) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise EngineConfigurationError("ENGINE_API_BASE_URL is required")
@@ -65,11 +67,14 @@ class EngineClient:
             raise EngineConfigurationError("Engine base URL must be an http(s) URL without credentials, query, or fragment")
         if timeout <= 0:
             raise EngineConfigurationError("timeout must be greater than zero")
+        if not isinstance(max_response_bytes, int) or max_response_bytes < 1024:
+            raise EngineConfigurationError("max_response_bytes must be an integer of at least 1024")
 
         self._base_url = base_url.strip().rstrip("/")
         self._token = token.strip() if token and token.strip() else None
         self._timeout = timeout
         self._transport = transport
+        self._max_response_bytes = max_response_bytes
 
     @classmethod
     def from_env(cls, *, timeout: float = 10.0, transport: httpx.AsyncBaseTransport | None = None) -> "EngineClient":
@@ -106,8 +111,19 @@ class EngineClient:
                 transport=self._transport,
                 follow_redirects=False,
             ) as client:
-                response = await client.get(url, params=params, headers=headers)
-                response.raise_for_status()
+                chunks: list[bytes] = []
+                total = 0
+                async with client.stream("GET", url, params=params, headers=headers) as response:
+                    response.raise_for_status()
+                    content_length = response.headers.get("content-length")
+                    if content_length and int(content_length) > self._max_response_bytes:
+                        raise EngineResponseError("Engine response exceeds configured size limit")
+                    async for chunk in response.aiter_bytes():
+                        total += len(chunk)
+                        if total > self._max_response_bytes:
+                            raise EngineResponseError("Engine response exceeds configured size limit")
+                        chunks.append(chunk)
+                raw_body = b"".join(chunks)
         except httpx.TimeoutException as exc:
             raise EngineTransportError("Engine request timed out") from exc
         except httpx.HTTPStatusError as exc:
@@ -116,7 +132,7 @@ class EngineClient:
             raise EngineTransportError("Could not reach the engine") from exc
 
         try:
-            payload = response.json()
+            payload = json.loads(raw_body)
         except (ValueError, UnicodeDecodeError) as exc:
             raise EngineResponseError("Engine response is not valid JSON") from exc
 
