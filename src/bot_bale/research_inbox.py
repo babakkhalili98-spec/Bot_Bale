@@ -60,3 +60,34 @@ class ResearchInbox:
 
     def close(self) -> None:
         self._db.close()
+
+
+def register_research_inbox_commands(router, inbox: ResearchInbox) -> None:
+    """Register user-scoped local hypothesis staging commands."""
+    async def add_hypothesis(message) -> str:
+        parts = (message.text or "").split(maxsplit=1)
+        if len(parts) != 2:
+            return "قالب فرمان: /hypothesis متن فرضیه پژوهشی"
+        try:
+            item_id = inbox.add(
+                message.platform, message.chat_id, message.user_id, parts[1]
+            )
+        except ValueError as exc:
+            return str(exc)
+        return (
+            f"فرضیه با شناسه {item_id} در صندوق محلی ثبت شد و در وضعیت «در انتظار بررسی» است. "
+            "این مورد هنوز به موتور تحلیل ارسال نشده است."
+        )
+
+    async def list_hypotheses(message) -> str:
+        items = inbox.recent(message.platform, message.chat_id, message.user_id)
+        if not items:
+            return "صندوق فرضیه‌های پژوهشی شما خالی است."
+        lines = ["فرضیه‌های ثبت‌شده شما (حداکثر ۱۰ مورد اخیر):"]
+        for item_id, hypothesis, status, created_at in items:
+            lines.append(f"#{item_id} | {status} | {created_at}\\n{hypothesis}")
+        lines.append("وضعیت همه موارد محلی است؛ هنوز به موتور ارسال نشده‌اند.")
+        return "\\n\\n".join(lines)
+
+    router.register("/hypothesis", add_hypothesis)
+    router.register("/research-inbox", list_hypotheses)
