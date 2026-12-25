@@ -27,6 +27,30 @@ class SQLiteStoreTests(unittest.TestCase):
             finally:
                 store.close()
 
+    def test_from_env_uses_configurable_turn_limit(self):
+        from unittest.mock import patch
+
+        with patch.dict("os.environ", {
+            "BOT_HISTORY_DB": ":memory:",
+            "BOT_HISTORY_MAX_TURNS": "3",
+        }, clear=True):
+            store = SQLiteConversationStore.from_env()
+            try:
+                key = ConversationKey("bale", "chat", "user")
+                for i in range(5):
+                    store.append(key, Turn(str(i), "reply"))
+                self.assertEqual([turn.user_text for turn in store.recent(key)], ["2", "3", "4"])
+            finally:
+                store.close()
+
+    def test_from_env_rejects_unbounded_or_invalid_turn_limit(self):
+        from unittest.mock import patch
+
+        for value in ("0", "101", "not-a-number"):
+            with patch.dict("os.environ", {"BOT_HISTORY_MAX_TURNS": value}, clear=True):
+                with self.assertRaisesRegex(ValueError, "BOT_HISTORY_MAX_TURNS"):
+                    SQLiteConversationStore.from_env()
+
     def test_invalid_limit(self):
         with self.assertRaises(ValueError):
             SQLiteConversationStore(":memory:", max_turns=0)
