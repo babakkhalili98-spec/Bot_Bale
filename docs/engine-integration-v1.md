@@ -104,6 +104,46 @@ The examples are illustrative only. The engine team must confirm the final schem
 - Clearly separate gross/net results, fees, slippage, compounding assumptions and drawdown.
 - Include calculation methodology and data completeness. Bot_Bale displays these values; it does not calculate them.
 
+Proposed report data shape (all numeric results are calculated by the engine):
+
+```json
+{
+  "period": "3m",
+  "generated_at": "2026-12-25T00:00:00Z",
+  "sample_size": 240,
+  "counts": {
+    "total": 240,
+    "win": 110,
+    "loss": 72,
+    "breakeven": 18,
+    "open": 30,
+    "invalid": 10
+  },
+  "rates": {
+    "win_rate": 45.83,
+    "loss_rate": 30.0,
+    "breakeven_rate": 7.5
+  },
+  "pnl": {
+    "gross_pnl": 820.5,
+    "net_pnl": 702.1,
+    "fees": 78.4,
+    "slippage": 40.0,
+    "compounded_return": 12.4,
+    "max_drawdown": 5.2,
+    "currency": "USDT"
+  },
+  "equity_curve": [10000, 10120, 10080, 10310, 11240],
+  "data_completeness": 99.5,
+  "methodology": "engine-defined methodology/version",
+  "breakdown": [
+    {"label": "BTCUSDT", "total": 40, "win": 21, "loss": 11, "net_pnl": 145.2}
+  ]
+}
+```
+
+The example is illustrative, not live data. The engine must supply exact values and units, including whether rates and returns are percentage points or fractions. The equity_curve field is an ordered sequence of engine-calculated account-equity observations, not reconstructed by Bot_Bale. The bot may render a compact text sparkline from these supplied values, but must not calculate returns, fees, win rates, or P&L. Missing fields remain explicitly unavailable.
+
 ## 6. Query and pagination conventions
 
 Proposed list endpoints should support bounded `limit` and an opaque `cursor`. Filtering must be performed by the engine. The client must not download an unbounded history.
