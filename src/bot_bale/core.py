@@ -33,7 +33,7 @@ class MessageDispatcher:
             except TranscriptionError as exc:
                 return OutgoingText(
                     chat_id=message.chat_id,
-                    text=f\"تبدیل پیام صوتی انجام نشد: {exc}\",
+                    text=f"تبدیل پیام صوتی انجام نشد: {exc}",
                     reply_to_message_id=message.message_id,
                 )
         else:
