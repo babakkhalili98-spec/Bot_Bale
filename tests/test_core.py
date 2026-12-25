@@ -47,6 +47,24 @@ class DispatcherTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reply.text, "answer to: market status")
         self.assertEqual(reply.reply_to_message_id, "m2")
 
+    async def test_transcription_failure_is_returned_without_stopping_dispatch(self):
+        from bot_bale.transcription import TranscriptionError
+
+        async def handler(message):
+            return "must not run"
+
+        async def transcriber(message):
+            raise TranscriptionError("سرویس در دسترس نیست")
+
+        dispatcher = MessageDispatcher(handler, transcriber)
+        incoming = IncomingMessage(
+            platform="test", user_id="u1", chat_id="c1", message_id="m4",
+            kind=MessageKind.VOICE, media_file_id="file-4",
+        )
+        reply = await dispatcher.dispatch(incoming)
+        self.assertIn("سرویس در دسترس نیست", reply.text)
+        self.assertEqual(reply.reply_to_message_id, "m4")
+
     async def test_voice_without_transcriber_returns_clear_message(self):
         async def handler(message):
             return "should not be called"
