@@ -82,15 +82,22 @@ def format_rnd_summary(payload: dict) -> str:
         "برای انتقال هر مورد به DNA پژوهشی، گزارش کامل را بررسی کن و سپس فقط همان شناسه را با /rnd-approve تأیید کن.",
     ]
     candidates = payload.get("review_candidates") or []
-    for item in candidates[:8]:
+    for item in candidates[:5]:
         scope_item = item.get("scope") or {}
         metrics = item.get("metrics") or {}
-        oos = metrics.get("oos") or {}
+        def split_line(name, title):
+            values = metrics.get(name) or {}
+            return (
+                f"{title}: n={values.get('samples')}، میانگین={values.get('mean_forward_return')}، "
+                f"میانه={values.get('median_forward_return')}، نرخ جهت درست={values.get('directional_hit_rate')}"
+            )
         lines.extend([
             "",
             f"پیشنهاد {item.get('proposal_id', 'نامشخص')}",
             f"{scope_item.get('symbol')} | {scope_item.get('timeframe')} | {scope_item.get('direction')} | {scope_item.get('tool')} | افق {scope_item.get('horizon_bars')} کندل",
-            f"OOS: نمونه {oos.get('samples')}، میانگین بازده جهت‌دار {oos.get('mean_forward_return')}، نرخ جهت درست {oos.get('directional_hit_rate')}",
+            split_line("train", "آموزش"),
+            split_line("validation", "اعتبارسنجی"),
+            split_line("oos", "آزمون خارج از نمونه"),
             "وضعیت: فقط نامزد بررسی؛ هنوز وارد DNA نشده است.",
         ])
     if payload.get("review_notice"):
