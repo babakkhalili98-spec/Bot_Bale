@@ -17,6 +17,10 @@ class ResearchSummaryClientTests(unittest.IsolatedAsyncioTestCase):
             "coverage": [{"status": "VALID"}, {"status": "REJECTED"}],
             "dna_state": "RESEARCH_ONLY_AWAITING_USER_APPROVAL",
             "review_candidate_count": 1,
+            "dna_conflict_report": {"matched_candidates": 1, "matches": [{
+                "proposal_id": "new-id", "existing_proposal_id": "old-id",
+                "status": "CONFLICTING_EVIDENCE", "scope": {"symbol": "BTCUSDT"}
+            }]},
             "review_candidates": [{
                 "proposal_id": "0123456789abcdef",
                 "scope": {"symbol": "BTCUSDT", "timeframe": "2h",
@@ -42,6 +46,8 @@ class ResearchSummaryClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("0123456789abcdef", rendered)
         self.assertIn("اعتبارسنجی", rendered)
         self.assertIn("آزمون خارج از نمونه", rendered)
+        self.assertIn("CONFLICTING_EVIDENCE", rendered)
+        self.assertIn("old-id", rendered)
 
     async def test_invalid_payload_is_rejected(self):
         async def handler(request):
