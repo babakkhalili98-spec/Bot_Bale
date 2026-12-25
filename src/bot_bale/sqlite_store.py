@@ -29,6 +29,19 @@ class SQLiteConversationStore:
                 ON conversation_turns(platform, chat_id, user_id, id)
             """)
 
+    @classmethod
+    def from_env(cls) -> "SQLiteConversationStore":
+        import os
+
+        path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
+        try:
+            max_turns = int(os.getenv("BOT_HISTORY_MAX_TURNS", "10"))
+        except ValueError as exc:
+            raise ValueError("BOT_HISTORY_MAX_TURNS must be an integer from 1 to 100") from exc
+        if not 1 <= max_turns <= 100:
+            raise ValueError("BOT_HISTORY_MAX_TURNS must be an integer from 1 to 100")
+        return cls(path, max_turns=max_turns)
+
     @staticmethod
     def _key(key: ConversationKey) -> tuple[str, str, str]:
         return key.platform, key.chat_id, key.user_id
