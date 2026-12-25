@@ -15,6 +15,9 @@ def bot_status(platform: str) -> str:
     engine = _configured("ENGINE_API_BASE_URL")
     token_name = "BALE_BOT_TOKEN" if platform == "bale" else "TELEGRAM_BOT_TOKEN"
     history = bool(os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3").strip())
+    history_limit = os.getenv("BOT_HISTORY_MAX_TURNS", "10").strip()
+    if not history_limit.isdigit() or not 1 <= int(history_limit) <= 100:
+        history_limit = "تنظیم نامعتبر"
     lines = [
         "وضعیت پیکربندی ربات",
         f"پلتفرم: {platform}",
@@ -23,6 +26,7 @@ def bot_status(platform: str) -> str:
         f"تبدیل گفتار به متن: {'متغیرها تنظیم شده؛ اتصال زنده آزمایش نشده' if stt else 'غیرفعال؛ نیازمند تنظیم سه متغیر'}",
         f"آدرس API موتور: {'تنظیم شده؛ اتصال واقعی هنوز باید تأیید شود' if engine else 'تنظیم نشده'}",
         f"ذخیره سابقه مکالمه: {'فعال با SQLite' if history else 'مسیر پایگاه داده تنظیم نشده'}",
+        f"سقف تاریخچه هر کاربر: {history_limit} نوبت",
         "هیچ کلید، توکن یا نشانی سرویس در این گزارش نمایش داده نمی‌شود.",
     ]
     return "\n".join(lines)
