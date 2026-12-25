@@ -82,9 +82,9 @@ async def start() -> None:
                 return "صندوق فرضیه‌های پژوهشی شما خالی است."
             lines = ["فرضیه‌های ثبت‌شده شما (حداکثر ۱۰ مورد اخیر):"]
             for item_id, hypothesis, status, created_at in items:
-                lines.append(f"#{item_id} | {status} | {created_at}\\n{hypothesis}")
+                lines.append(f"#{item_id} | {status} | {created_at}\n{hypothesis}")
             lines.append("وضعیت همه موارد محلی است؛ هنوز به موتور ارسال نشده‌اند.")
-            return "\\n\\n".join(lines)
+            return "\n\n".join(lines)
         router.register("/hypothesis", hypothesis_command)
         router.register("/research-inbox", research_inbox_command)
         register_engine_commands(router, engine_client)
