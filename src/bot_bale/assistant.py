@@ -115,7 +115,7 @@ class OpenAICompatibleAssistant:
                 symbol = symbol_arg()
                 timeframe = arguments.get("timeframe")
                 allowed = {"30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d"}
-                if timeframe is not None and timeframe not in allowed:
+                if timeframe is not None and (not isinstance(timeframe, str) or timeframe not in allowed):
                     raise ValueError("Unsupported timeframe.")
                 filters = {"symbol": symbol}
                 if timeframe:
@@ -125,7 +125,7 @@ class OpenAICompatibleAssistant:
                 response = await self._engine.asset_dna(symbol_arg())
             elif name == "get_performance_report":
                 period = arguments.get("period")
-                if period not in {"yesterday", "week", "month", "3m", "6m", "year"}:
+                if not isinstance(period, str) or period not in {"yesterday", "week", "month", "3m", "6m", "year"}:
                     raise ValueError("Unsupported report period.")
                 response = await self._engine.performance_report(period=period)
             elif name == "list_research":
@@ -141,7 +141,7 @@ class OpenAICompatibleAssistant:
                 "request_id": response.request_id,
                 "data": response.data,
             }
-        except (ValueError, EngineClientError) as exc:
+        except (ValueError, TypeError, EngineClientError) as exc:
             return {"error": str(exc)}
 
     async def __call__(self, message: IncomingMessage) -> str:
@@ -182,8 +182,12 @@ class OpenAICompatibleAssistant:
                         return "مدل درخواست ابزار نامعتبر یا بیش از حد مجاز صادر کرد؛ پاسخی از داده موتور ارائه نشد."
                     messages.append(assistant_message)
                     for call in tool_calls:
+                        if not isinstance(call, dict):
+                            return "پاسخ ابزارهای سرویس هوش مصنوعی ساختار معتبر نداشت."
                         call_id = call.get("id")
-                        function = call.get("function") or {}
+                        function = call.get("function")
+                        if not isinstance(call_id, str) or not isinstance(function, dict):
+                            return "پاسخ ابزارهای سرویس هوش مصنوعی ساختار معتبر نداشت."
                         name = function.get("name")
                         try:
                             arguments = json.loads(function.get("arguments", "{}"))
