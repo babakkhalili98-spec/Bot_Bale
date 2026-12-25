@@ -81,3 +81,31 @@ class ApprovalTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+    async def test_replacement_requires_reported_match_and_records_explicit_old_id(self):
+        calls = []
+        async def handler(request):
+            calls.append(request)
+            return httpx.Response(201, json={})
+        class MatchingSummary:
+            async def latest(self):
+                return {"review_candidates": [{
+                    "proposal_id": "0123456789abcdef",
+                    "dna_matches": [{"existing_proposal_id": "fedcba9876543210"}],
+                }]}
+        approval = ResearchDNAApprovalClient("test-token", transport=httpx.MockTransport(handler))
+        async def fallback(message):
+            return "fallback"
+        router = CommandRouter(fallback, allowed_user_ids={"owner"})
+        register_research_dna_approval_command(router, MatchingSummary(), approval)
+        result = await router(incoming("/rnd-replace 0123456789abcdef 1111111111111111"))
+        self.assertIn("مشابه", result)
+        self.assertEqual(calls, [])
+        result = await router(incoming("/rnd-replace 0123456789abcdef fedcba9876543210"))
+        self.assertIn("حذف نمی‌شود", result)
+        body = json.loads(calls[0].content)
+        payload = json.loads(base64.b64decode(body["content"]))
+        self.assertEqual(payload["decision"], "REPLACE_RESEARCH_DNA")
+        self.assertEqual(payload["supersedes_proposal_id"], "fedcba9876543210")
