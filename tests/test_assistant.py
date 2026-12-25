@@ -156,5 +156,29 @@ class AssistantTests(unittest.IsolatedAsyncioTestCase):
             store.close()
 
 
+    def test_assistant_rejects_unsafe_endpoint_and_invalid_limits(self):
+        store = SQLiteConversationStore(":memory:")
+        try:
+            invalid = [
+                {"base_url": "https://user:pass@example.com/v1"},
+                {"base_url": "https://provider.example/v1?token=secret"},
+                {"timeout": 0},
+                {"max_history_turns": 0},
+                {"max_history_turns": 101},
+            ]
+            for override in invalid:
+                options = {
+                    "base_url": "https://provider.example/v1",
+                    "api_key": "test-key",
+                    "model": "test-model",
+                    "store": store,
+                }
+                options.update(override)
+                with self.subTest(override=override), self.assertRaises(ValueError):
+                    OpenAICompatibleAssistant(**options)
+        finally:
+            store.close()
+
+
 if __name__ == "__main__":
     unittest.main()
