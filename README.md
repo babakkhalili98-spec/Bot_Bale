@@ -102,6 +102,6 @@ Both platform runners register the same read-only engine commands:
 - `/research [STATUS]`
 - `/forget`
 
-Set `ENGINE_API_BASE_URL` (and optionally `ENGINE_API_TOKEN`) in the local, untracked `.env` file to configure the client. If the base URL is absent, engine commands explicitly report that no engine data was fetched. If the proposed API is unavailable or incompatible, the bot reports the read error rather than showing fabricated data.
+Set `ENGINE_API_BASE_URL` (and optionally `ENGINE_API_TOKEN`) in the local, untracked `.env` file to configure the client. If the base URL is absent, engine commands explicitly report that no engine data was fetched. If the proposed API is unavailable or incompatible, the bot reports the read error rather than showing fabricated data. When the assistant provider supports function calling, natural-language questions can invoke the same bounded read-only engine client; only GET tools are exposed, and the engine routes must exist before this can return live data.
 
 **Important:** The API routes are still proposed, not confirmed as implemented by AI_Signal_Engine. These command handlers and tests validate Bot_Bale's routing and formatting only; they do not prove live engine connectivity.
