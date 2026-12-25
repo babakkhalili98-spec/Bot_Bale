@@ -24,9 +24,11 @@ class ResearchDNAApprovalClient:
         self.transport = transport
         self.timeout = timeout
 
-    async def approve(self, proposal_id: str, *, approved_by: str) -> str:
+    async def approve(self, proposal_id: str, *, approved_by: str, supersedes_proposal_id: str | None = None) -> str:
         if not PROPOSAL_ID.fullmatch(proposal_id):
             raise ValueError("شناسه پیشنهاد معتبر نیست.")
+        if supersedes_proposal_id is not None and not PROPOSAL_ID.fullmatch(supersedes_proposal_id):
+            raise ValueError("شناسه DNA قبلی معتبر نیست.")
         if not self.token:
             raise RuntimeError(
                 "اتصال امن ثبت تأیید هنوز روی میزبان ربات تنظیم نشده است؛ "
@@ -36,7 +38,8 @@ class ResearchDNAApprovalClient:
         url = f"https://api.github.com/repos/{REPOSITORY}/contents/{quote(path, safe='/')}"
         payload = {
             "proposal_id": proposal_id,
-            "decision": "APPROVE_RESEARCH_DNA",
+            "decision": "REPLACE_RESEARCH_DNA" if supersedes_proposal_id else "APPROVE_RESEARCH_DNA",
+            "supersedes_proposal_id": supersedes_proposal_id,
             "approved_by": approved_by,
             "approved_at": datetime.now(timezone.utc).isoformat(),
         }
@@ -46,7 +49,7 @@ class ResearchDNAApprovalClient:
             "X-GitHub-Api-Version": "2022-11-28",
         }
         body = {
-            "message": f"research: approve DNA evidence {proposal_id}",
+            "message": f"research: approve DNA evidence {proposal_id}" if not supersedes_proposal_id else f"research: replace DNA {supersedes_proposal_id} with {proposal_id}",
             "content": base64.b64encode(
                 json.dumps(payload, indent=2).encode("utf-8")
             ).decode("ascii"),
@@ -101,4 +104,29 @@ def register_research_dna_approval_command(
             "همچنان غیرفعال می‌مانند."
         )
 
+    async def replace_handler(message) -> str:
+        words = (message.text or "").split()
+        if len(words) != 3 or not PROPOSAL_ID.fullmatch(words[1]) or not PROPOSAL_ID.fullmatch(words[2]):
+            return "روش استفاده: /rnd-replace شناسه_پیشنهاد_جدید شناسه_DNA_قدیمی"
+        new_id, old_id = words[1], words[2]
+        try:
+            report = await summaries.latest()
+        except ResearchSummaryError as exc:
+            return f"گزارش R&D دریافت نشد؛ جایگزینی انجام نشد: {exc}"
+        candidate = next((row for row in report.get("review_candidates", [])
+                          if isinstance(row, dict) and row.get("proposal_id") == new_id), None)
+        if candidate is None:
+            return "پیشنهاد جدید در گزارش جاری R&D وجود ندارد؛ هیچ تغییری ثبت نشد."
+        matches = candidate.get("dna_matches") or []
+        if old_id not in {str(row.get("existing_proposal_id")) for row in matches}:
+            return "DNA قدیمی در فهرست موارد مشابه این پیشنهاد نیست؛ جایگزینی ثبت نشد."
+        try:
+            await approvals.approve(new_id, approved_by=f"{message.platform}:authorized_owner",
+                                    supersedes_proposal_id=old_id)
+        except (RuntimeError, ValueError) as exc:
+            return f"درخواست جایگزینی ثبت نشد: {exc}"
+        return (f"درخواست جایگزینی {old_id} با {new_id} ثبت شد. پس از اعتبارسنجی موتور، "
+                "رکورد قبلی حذف نمی‌شود؛ فقط وضعیت آن SUPERSEDED می‌شود. این تغییر هنوز DNA عملیاتی را فعال نمی‌کند.")
+
     router.register("/rnd-approve", handler)
+    router.register("/rnd-replace", replace_handler)
