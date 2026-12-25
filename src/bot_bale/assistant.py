@@ -5,6 +5,7 @@ import json
 import os
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -51,10 +52,25 @@ class OpenAICompatibleAssistant:
         max_history_turns: int = 30,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
-        if not base_url.startswith(("https://", "http://")):
-            raise AssistantConfigurationError("ASSISTANT_API_BASE_URL must be an HTTP(S) URL")
-        if not api_key.strip() or not model.strip():
+        parsed_url = urlsplit(base_url.strip()) if isinstance(base_url, str) else None
+        if (
+            parsed_url is None
+            or parsed_url.scheme not in {"https", "http"}
+            or not parsed_url.netloc
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise AssistantConfigurationError(
+                "ASSISTANT_API_BASE_URL must be a valid HTTP(S) URL without credentials, query, or fragment"
+            )
+        if not isinstance(api_key, str) or not api_key.strip() or not isinstance(model, str) or not model.strip():
             raise AssistantConfigurationError("ASSISTANT_API_KEY and ASSISTANT_MODEL are required")
+        if timeout <= 0:
+            raise AssistantConfigurationError("timeout must be greater than zero")
+        if isinstance(max_history_turns, bool) or not isinstance(max_history_turns, int) or not 1 <= max_history_turns <= 100:
+            raise AssistantConfigurationError("max_history_turns must be an integer from 1 to 100")
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._key = api_key.strip()
         self._model = model.strip()
