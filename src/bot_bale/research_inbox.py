@@ -58,6 +58,15 @@ class ResearchInbox:
         ).fetchall()
         return tuple(rows)
 
+    def clear(self, platform: str, chat_id: str, user_id: str) -> int:
+        """Delete only the requesting user's locally staged hypotheses."""
+        with self._db:
+            cursor = self._db.execute(
+                "DELETE FROM research_inbox WHERE platform=? AND chat_id=? AND user_id=?",
+                (platform, chat_id, user_id),
+            )
+        return cursor.rowcount
+
     def close(self) -> None:
         self._db.close()
 
@@ -89,5 +98,10 @@ def register_research_inbox_commands(router, inbox: ResearchInbox) -> None:
         lines.append("وضعیت همه موارد محلی است؛ هنوز به موتور ارسال نشده‌اند.")
         return "\\n\\n".join(lines)
 
+    async def clear_hypotheses(message) -> str:
+        count = inbox.clear(message.platform, message.chat_id, message.user_id)
+        return f"{count} فرضیه محلی از صندوق همین کاربر پاک شد."
+
     router.register("/hypothesis", add_hypothesis)
     router.register("/research-inbox", list_hypotheses)
+    router.register("/clear-research-inbox", clear_hypotheses)
