@@ -6,17 +6,12 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import mimetypes
-from pathlib import PurePosixPath
-from urllib.parse import quote
-from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 
 from .models import IncomingMessage, MessageKind, OutgoingText
 from .time_utils import normalize_timestamp
-from .transcription import VoiceFile
 
 logger = logging.getLogger(__name__)
 
@@ -74,18 +69,14 @@ class BaleAdapter:
             return None
 
         text = message.get("text")
-        voice = message.get("voice")
         if isinstance(text, str) and text.strip():
-            kind, media_id = MessageKind.TEXT, None
-        elif isinstance(voice, dict) and voice.get("file_id"):
-            kind, media_id, text = MessageKind.VOICE, str(voice["file_id"]), None
+            kind = MessageKind.TEXT
         else:
-            kind, media_id, text = MessageKind.UNSUPPORTED, None, None
+            kind, text = MessageKind.UNSUPPORTED, None
 
         return IncomingMessage(
             platform="bale", user_id=str(user_id), chat_id=str(chat_id),
             message_id=str(message_id), kind=kind, text=text,
-            media_file_id=media_id,
             received_at=normalize_timestamp(message.get("date")),
         )
 
@@ -102,43 +93,6 @@ class BaleAdapter:
             if ids:
                 self._offset = max(ids) + 1
         return updates
-
-    async def download_voice(self, file_id: str, *, max_bytes: int = 20 * 1024 * 1024) -> VoiceFile:
-        """Download a voice attachment into bounded memory; never write it to disk."""
-        if not file_id or max_bytes < 1:
-            raise BaleAPIError("Invalid voice file request")
-        metadata = await self._call("getFile", {"file_id": file_id})
-        if not isinstance(metadata, dict) or not isinstance(metadata.get("file_path"), str):
-            raise BaleAPIError("File metadata did not contain file_path")
-        file_path = metadata["file_path"]
-        parsed_path = PurePosixPath(file_path)
-        if parsed_path.is_absolute() or any(part in {"..", "."} for part in parsed_path.parts):
-            raise BaleAPIError("Unsafe file path returned by platform")
-        reported_size = metadata.get("file_size")
-        if isinstance(reported_size, int) and reported_size > max_bytes:
-            raise BaleAPIError("Voice file exceeds the configured size limit")
-        encoded_path = quote(file_path, safe="/")
-        url = f"{self._base}/file/bot{self._token}/{encoded_path}"
-        chunks: list[bytes] = []
-        total = 0
-        try:
-            async with self._client.stream("GET", url) as response:
-                response.raise_for_status()
-                length = response.headers.get("content-length")
-                if length and int(length) > max_bytes:
-                    raise BaleAPIError("Voice file exceeds the configured size limit")
-                async for chunk in response.aiter_bytes():
-                    total += len(chunk)
-                    if total > max_bytes:
-                        raise BaleAPIError("Voice file exceeds the configured size limit")
-                    chunks.append(chunk)
-        except BaleAPIError:
-            raise
-        except (httpx.HTTPError, ValueError) as exc:
-            raise BaleAPIError("Voice file download failed") from exc
-        filename = parsed_path.name or "voice.ogg"
-        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-        return VoiceFile(b"".join(chunks), filename, content_type)
 
     async def send_text(self, message: OutgoingText) -> None:
         payload: dict[str, Any] = {"chat_id": message.chat_id, "text": message.text}
