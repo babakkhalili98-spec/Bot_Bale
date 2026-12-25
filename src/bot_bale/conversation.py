@@ -29,7 +29,7 @@ class ConversationStore(Protocol):
 class InMemoryConversationStore:
     """Temporary store; history is lost on restart. Not a source of engine facts."""
 
-    def __init__(self, max_turns: int = 10) -> None:
+    def __init__(self, max_turns: int = 30) -> None:
         if max_turns < 1:
             raise ValueError("max_turns must be positive")
         self._max_turns = max_turns
