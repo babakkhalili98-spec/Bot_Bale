@@ -152,6 +152,8 @@ def format_dna_report(payload: dict) -> str:
             f"تعداد نمونه OOS: {oos.get('samples', 'نامشخص')}",
             f"تأییدکننده: {record.get('approved_by', 'نامشخص')}",
             f"تاریخ تأیید: {record.get('approved_at', 'نامشخص')}",
+            f"وضعیت رکورد: {record.get('dna_status', 'ACTIVE')}",
+            f"جایگزین‌شده با: {record.get('superseded_by', '-')}",
             f"وضعیت عملیاتی: {record.get('production_activation', 'ممنوع بدون تأیید جداگانه')}",
         ])
     return "\n".join(lines)
