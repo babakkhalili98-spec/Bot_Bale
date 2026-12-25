@@ -15,7 +15,7 @@ from .diagnostics import bot_status
 from .engine_client import EngineClient
 from .engine_commands import register_engine_commands
 from .models import IncomingMessage
-from .research_inbox import ResearchInbox
+from .research_inbox import ResearchInbox, register_research_inbox_commands
 from .conversation import ConversationKey
 from .sqlite_store import SQLiteConversationStore
 from .transcription import OpenAICompatibleTranscriber
@@ -65,26 +65,7 @@ async def start() -> None:
         async def status_command(message: IncomingMessage) -> str:
             return bot_status("bale")
         router.register("/bot-status", status_command)
-        async def hypothesis_command(message: IncomingMessage) -> str:
-            parts = (message.text or "").split(maxsplit=1)
-            if len(parts) != 2:
-                return "قالب فرمان: /hypothesis متن فرضیه پژوهشی"
-            try:
-                item_id = research_inbox.add(message.platform, message.chat_id, message.user_id, parts[1])
-            except ValueError as exc:
-                return str(exc)
-            return (f"فرضیه با شناسه {item_id} در صندوق محلی ثبت شد و در وضعیت «در انتظار بررسی» است. " "این مورد هنوز به موتور تحلیل ارسال نشده است.")
-        async def research_inbox_command(message: IncomingMessage) -> str:
-            items = research_inbox.recent(message.platform, message.chat_id, message.user_id)
-            if not items:
-                return "صندوق فرضیه‌های پژوهشی شما خالی است."
-            lines = ["فرضیه‌های ثبت‌شده شما (حداکثر ۱۰ مورد اخیر):"]
-            for item_id, hypothesis, status, created_at in items:
-                lines.append(f"#{item_id} | {status} | {created_at}\n{hypothesis}")
-            lines.append("وضعیت همه موارد محلی است؛ هنوز به موتور ارسال نشده‌اند.")
-            return "\n\n".join(lines)
-        router.register("/hypothesis", hypothesis_command)
-        router.register("/research-inbox", research_inbox_command)
+        register_research_inbox_commands(router, research_inbox)
         register_engine_commands(router, engine_client)
         transcriber = OpenAICompatibleTranscriber.from_env(adapter.download_voice)
         dispatcher = MessageDispatcher(text_handler=router, voice_transcriber=transcriber)
