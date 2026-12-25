@@ -13,23 +13,20 @@ class DiagnosticsTests(unittest.TestCase):
             "ASSISTANT_API_BASE_URL": "https://private.example",
             "ASSISTANT_API_KEY": secret,
             "ASSISTANT_MODEL": "model",
-            "STT_API_BASE_URL": "https://stt.example",
-            "STT_API_KEY": secret,
-            "STT_MODEL": "stt-model",
             "ENGINE_API_BASE_URL": "https://engine.private",
         }
         with patch.dict(os.environ, env, clear=True):
             result = bot_status("bale")
         self.assertIn("دستیار متنی: متغیرها تنظیم شده", result)
-        self.assertIn("تبدیل گفتار به متن: متغیرها تنظیم شده", result)
         self.assertIn("اتصال واقعی هنوز باید تأیید شود", result)
         self.assertNotIn(secret, result)
         self.assertNotIn("private.example", result)
 
-    def test_partial_provider_configuration_is_not_reported_as_ready(self):
+    def test_status_does_not_report_audio_features(self):
         with patch.dict(os.environ, {"STT_API_KEY": "key"}, clear=True):
             result = bot_status("telegram")
-        self.assertIn("تبدیل گفتار به متن: غیرفعال", result)
+        self.assertNotIn("گفتار به متن", result)
+        self.assertNotIn("STT_", result)
         self.assertIn("توکن پلتفرم: تنظیم نشده", result)
 
 
