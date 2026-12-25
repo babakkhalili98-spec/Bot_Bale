@@ -115,3 +115,43 @@ def format_rnd_summary(payload: dict) -> str:
     if payload.get("review_notice"):
         lines.extend(["", payload["review_notice"]])
     return "\n".join(lines)
+
+
+
+def format_dna_report(payload: dict) -> str:
+    """Plain-text, printer-friendly inventory of approved research DNA."""
+    records = payload.get("research_dna_registry") or []
+    lines = [
+        "گزارش قابل چاپ DNA پژوهشی",
+        f"شناسه آخرین اجرای R&D: {payload.get('run_id', 'نامشخص')}",
+        f"تاریخ گزارش: {payload.get('created_at', 'نامشخص')}",
+        f"تعداد موارد ثبت‌شده: {len(records)}",
+        "",
+        "سیاست: این موارد شواهد پژوهشی تأییدشده‌اند؛ فعال‌سازی عملیاتی یا تغییر امتیاز سیگنال محسوب نمی‌شوند.",
+        "موارد مشابه یا متعارض جدید تا تأیید جداگانه، جایگزین رکورد قبلی نمی‌شوند.",
+    ]
+    if not records:
+        lines.append("")
+        lines.append("هنوز رکورد تأییدشده‌ای در DNA پژوهشی ثبت نشده است.")
+    for record in records:
+        scope = record.get("scope") or {}
+        metrics = record.get("metrics") or {}
+        oos = metrics.get("oos") or {}
+        lines.extend([
+            "",
+            "-" * 32,
+            f"شناسه: {record.get('proposal_id', 'نامشخص')}",
+            f"دارایی: {scope.get('symbol', 'نامشخص')}",
+            f"تایم‌فریم: {scope.get('timeframe', 'نامشخص')}",
+            f"جهت: {scope.get('direction', 'نامشخص')}",
+            f"الگو/ابزار: {scope.get('tool', 'نامشخص')}",
+            f"افق: {scope.get('horizon_bars', 'نامشخص')} کندل",
+            f"میانگین بازده OOS: {oos.get('mean_forward_return', 'نامشخص')}",
+            f"میانه بازده OOS: {oos.get('median_forward_return', 'نامشخص')}",
+            f"نرخ جهت درست OOS: {oos.get('directional_hit_rate', 'نامشخص')}",
+            f"تعداد نمونه OOS: {oos.get('samples', 'نامشخص')}",
+            f"تأییدکننده: {record.get('approved_by', 'نامشخص')}",
+            f"تاریخ تأیید: {record.get('approved_at', 'نامشخص')}",
+            f"وضعیت عملیاتی: {record.get('production_activation', 'ممنوع بدون تأیید جداگانه')}",
+        ])
+    return "\n".join(lines)
