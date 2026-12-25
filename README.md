@@ -37,7 +37,7 @@ Telegram Adapter ─┘          │             Research Inbox
 - Explicit extension points for transcription, assistant, engine API, and persistence.
 - Automated unit tests for adapters, routing, and text-only replies.
 
-The runners now support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history when configured. Without provider credentials, ordinary text receives a clear setup message rather than a fake AI answer. Speech-to-text and live engine integration are still not wired. Unit tests do not replace a real connection test with a bot token.
+The runners support an optional OpenAI-compatible text assistant, persistent per-user SQLite conversation history, and an optional OpenAI-compatible speech-to-text service. Voice messages are downloaded through the platform file API with a configurable size limit, transcribed in memory, and passed to the same text assistant; audio is not persisted by the transcription component. Without STT credentials, the bot reports that transcription is disabled. Live engine integration is still blocked on the engine-side API. Unit tests do not replace real connection tests with bot tokens and provider credentials.
 
 ## Running locally
 
@@ -53,7 +53,7 @@ pip install -e ".[dev]"
 python -m pytest -v
 ```
 
-Copy `.env.example` to `.env`. Set the platform token and, if you want natural-language Q&A, configure all three assistant variables: `ASSISTANT_API_BASE_URL`, `ASSISTANT_API_KEY`, and `ASSISTANT_MODEL`. Conversation history is stored locally in SQLite (default `data/conversations.sqlite3`) and `/forget` clears the current user's history. Then set the token for the platform you want to run:
+Copy `.env.example` to `.env`. Set the platform token and, if you want natural-language Q&A, configure all three assistant variables: `ASSISTANT_API_BASE_URL`, `ASSISTANT_API_KEY`, and `ASSISTANT_MODEL`. To enable voice input, also configure `STT_API_BASE_URL`, `STT_API_KEY`, and `STT_MODEL`; `STT_LANGUAGE` defaults to `fa` and `STT_MAX_AUDIO_BYTES` defaults to 20 MiB. Both provider URLs must expose OpenAI-compatible `/chat/completions` and `/audio/transcriptions` routes respectively. Conversation history is stored locally in SQLite (default `data/conversations.sqlite3`) and `/forget` clears the current user's history. Then set the token for the platform you want to run:
 
 - Bale: `BALE_BOT_TOKEN`
 - Telegram: `TELEGRAM_BOT_TOKEN`
@@ -72,7 +72,7 @@ Keep `.env` on your own computer. Never commit real tokens or API keys, and neve
 
 ## Planned modules
 
-1. Voice-message download and speech-to-text pipeline.
+1. Extend the speech-to-text pipeline with provider-specific diagnostics and live smoke tests.
 2. Extend the configured text-only AI assistant with safe, bounded engine tools.
 3. Versioned AI_Signal_Engine API client.
 4. Market overview and per-asset/timeframe status.
