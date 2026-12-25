@@ -1,6 +1,7 @@
 """Owner-only approval bridge for importing one R&D candidate into research DNA."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -46,7 +47,7 @@ class ResearchDNAApprovalClient:
         }
         body = {
             "message": f"research: approve DNA evidence {proposal_id}",
-            "content": __import__("base64").b64encode(
+            "content": base64.b64encode(
                 json.dumps(payload, indent=2).encode("utf-8")
             ).decode("ascii"),
             "branch": "development",
