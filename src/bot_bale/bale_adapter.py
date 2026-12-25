@@ -87,12 +87,9 @@ class BaleAdapter:
         result = await self._call("getUpdates", payload)
         if not isinstance(result, list):
             raise BaleAPIError("Bale getUpdates returned an unexpected response")
-        updates = [item for item in result if isinstance(item, dict)]
-        if updates:
-            ids = [item.get("update_id") for item in updates if isinstance(item.get("update_id"), int)]
-            if ids:
-                self._offset = max(ids) + 1
-        return updates
+        # Do not advance the offset here. The polling loop acknowledges each
+        # update only after dispatch and send succeed, preventing message loss.
+        return [item for item in result if isinstance(item, dict)]
 
     async def send_text(self, message: OutgoingText) -> None:
         payload: dict[str, Any] = {"chat_id": message.chat_id, "text": message.text}
@@ -111,10 +108,12 @@ class BaleAdapter:
                 updates = await self.get_updates()
                 for update in updates:
                     incoming = self._normalize(update)
-                    if incoming is None:
-                        continue
-                    outgoing = await dispatcher.dispatch(incoming)
-                    await self.send_text(outgoing)
+                    if incoming is not None:
+                        outgoing = await dispatcher.dispatch(incoming)
+                        await self.send_text(outgoing)
+                    update_id = update.get("update_id")
+                    if isinstance(update_id, int) and not isinstance(update_id, bool):
+                        self._offset = max(self._offset or 0, update_id + 1)
             except asyncio.CancelledError:
                 raise
             except (BaleAPIError, httpx.HTTPError):
