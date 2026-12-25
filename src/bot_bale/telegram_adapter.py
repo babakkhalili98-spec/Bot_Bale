@@ -34,6 +34,7 @@ class TelegramAdapter:
         *,
         api_base: str = "https://api.telegram.org",
         timeout: float = 40.0,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         if not token or not token.strip():
             raise ValueError("Telegram bot token is required")
