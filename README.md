@@ -9,9 +9,7 @@ This repository starts with a platform-neutral foundation. Platform-specific API
 ## Product decisions
 
 - Platforms: Bale and Telegram. Rubika is out of scope for now.
-- Input: text and voice messages.
-- Voice transcription code is optional and configuration-dependent; audio-related tests are intentionally excluded from the current test suite. Bot responses are text only.
-- No live voice-call experience and no audio replies.
+- Input and output: text messages only. Voice/audio messages are unsupported and are not downloaded, transcribed, or processed.
 - The assistant may explain engine data and propose research hypotheses.
 - The assistant must not invent engine facts or change trading rules.
 - Research hypotheses require recorded tests and human/defined approval before becoming engine rules.
@@ -34,10 +32,10 @@ Telegram Adapter ─┘          │             Research Inbox
 - Shared message dispatcher and command router.
 - Local runners for both platforms.
 - Configuration loaded from environment variables.
-- Explicit extension points for transcription, assistant, engine API, and persistence.
+- Explicit extension points for the assistant, engine API, and persistence.
 - Automated unit tests for adapters, routing, and text-only replies.
 
-The runners support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history. An optional speech-to-text implementation remains in the codebase, but audio tests are outside the current automated test scope. Live engine integration is still blocked on the engine-side API. Unit tests do not replace real connection tests with bot tokens and provider credentials.
+The runners support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history. Audio handling and speech-to-text have been removed from the application. Live engine integration is still blocked on the engine-side API. Unit tests do not replace real connection tests with bot tokens and provider credentials.
 
 ## Running locally
 
@@ -53,7 +51,7 @@ pip install -e ".[dev]"
 python -m pytest -v
 ```
 
-Copy `.env.example` to `.env`. Set the platform token and, if you want natural-language Q&A, configure all three assistant variables: `ASSISTANT_API_BASE_URL`, `ASSISTANT_API_KEY`, and `ASSISTANT_MODEL`. To enable voice input, also configure `STT_API_BASE_URL`, `STT_API_KEY`, and `STT_MODEL`; `STT_LANGUAGE` defaults to `fa` and `STT_MAX_AUDIO_BYTES` defaults to 20 MiB. Both provider URLs must expose OpenAI-compatible `/chat/completions` and `/audio/transcriptions` routes respectively. Conversation history is stored locally in SQLite (default `data/conversations.sqlite3`); `BOT_HISTORY_MAX_TURNS` sets the per-user retention cap (default 10, allowed 1–100), and `/forget` clears the current user's conversation history. Then set the token for the platform you want to run:
+Copy `.env.example` to `.env`. Set the platform token and, if you want natural-language Q&A, configure all three assistant variables: `ASSISTANT_API_BASE_URL`, `ASSISTANT_API_KEY`, and `ASSISTANT_MODEL`. Conversation history is stored locally in SQLite (default `data/conversations.sqlite3`); `BOT_HISTORY_MAX_TURNS` sets the per-user retention cap (default 10, allowed 1–100), and `/forget` clears the current user's conversation history. Then set the token for the platform you want to run:
 
 - Bale: `BALE_BOT_TOKEN`
 - Telegram: `TELEGRAM_BOT_TOKEN`
@@ -72,13 +70,12 @@ Keep `.env` on your own computer. Never commit real tokens or API keys, and neve
 
 ## Planned modules
 
-1. Extend the speech-to-text pipeline with provider-specific diagnostics and live smoke tests.
-2. Extend the configured text-only AI assistant with safe, bounded engine tools.
-3. Versioned AI_Signal_Engine API client.
-4. Market overview and per-asset/timeframe status.
-5. Research notebook: user ideas and AI-proposed hypotheses.
-6. Conversation history with explicit retention controls (bounded per user; /forget clears it).
-7. Admin diagnostics, logging, and data-quality status.
+1. Extend the configured text-only AI assistant with safe, bounded engine tools.
+2. Versioned AI_Signal_Engine API client.
+3. Market overview and per-asset/timeframe status.
+4. Research notebook: user ideas and AI-proposed hypotheses.
+5. Conversation history with explicit retention controls (bounded per user; /forget clears it).
+6. Admin diagnostics, logging, and data-quality status.
 
 ## Safety and correctness
 
