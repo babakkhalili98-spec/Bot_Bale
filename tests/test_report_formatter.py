@@ -16,7 +16,8 @@ class PerformanceReportFormatterTests(unittest.TestCase):
                 "fees": "10 USDT", "slippage": "5.2 USDT",
                 "compounded_return": "12.5%", "max_drawdown": "4.1%",
             },
-            "breakdown": [{"label": "BTCUSDT", "total": 20, "net_pnl": "30 USDT"}],\n            "equity_curve": [10000, 10100, 9900, 10500],
+            "breakdown": [{"label": "BTCUSDT", "total": 20, "net_pnl": "30 USDT"}],
+            "equity_curve": [10000, 10100, 9900, 10500],
         }
         output = format_performance_report(report)
         for expected in ("کل سیگنال‌ها: 120", "برد: 60", "سود/زیان خالص: 110.2 USDT",
