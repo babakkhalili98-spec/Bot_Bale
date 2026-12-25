@@ -1,11 +1,11 @@
 import unittest
 
-from bot_bale.commands import CommandRouter, help_command
+from bot_bale.commands import CommandRouter, help_command, whoami_command
 from bot_bale.models import IncomingMessage, MessageKind
 
 
-def incoming(text):
-    return IncomingMessage(platform="test", user_id="u1", chat_id="c1",
+def incoming(text, user_id="u1"):
+    return IncomingMessage(platform="test", user_id=user_id, chat_id="c1",
                            message_id="m1", kind=MessageKind.TEXT, text=text)
 
 
@@ -48,3 +48,28 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
             router.register("/HELP", help_command)
         with self.assertRaises(ValueError):
             router.register("help", help_command)
+
+    async def test_owner_only_mode_denies_non_owner_commands_and_text(self):
+        calls = []
+        async def fallback(message):
+            calls.append(message.text)
+            return "private-data"
+
+        router = CommandRouter(fallback, allowed_user_ids={"owner-1"})
+        router.register("/help", help_command)
+        router.register("/whoami", whoami_command)
+        router.register("/private", fallback)
+        self.assertIn("محدود", await router(incoming("/private", "intruder")))
+        self.assertIn("محدود", await router(incoming("show data", "intruder")))
+        self.assertIn("User ID: intruder", await router(incoming("/whoami", "intruder")))
+        self.assertEqual(calls, [])
+        self.assertEqual(await router(incoming("/private", "owner-1")), "private-data")
+
+    async def test_empty_owner_allowlist_is_fail_closed(self):
+        async def fallback(message):
+            return "must-not-run"
+
+        router = CommandRouter(fallback, allowed_user_ids=set())
+        router.register("/whoami", whoami_command)
+        self.assertIn("محدود", await router(incoming("/dna BTC")))
+        self.assertIn("User ID: u1", await router(incoming("/whoami")))
