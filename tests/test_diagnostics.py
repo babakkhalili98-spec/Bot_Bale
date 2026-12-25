@@ -20,8 +20,8 @@ class DiagnosticsTests(unittest.TestCase):
         }
         with patch.dict(os.environ, env, clear=True):
             result = bot_status("bale")
-        self.assertIn("دستیار متنی: آماده پیکربندی", result)
-        self.assertIn("تبدیل گفتار به متن: آماده پیکربندی", result)
+        self.assertIn("دستیار متنی: متغیرها تنظیم شده", result)
+        self.assertIn("تبدیل گفتار به متن: متغیرها تنظیم شده", result)
         self.assertIn("اتصال واقعی هنوز باید تأیید شود", result)
         self.assertNotIn(secret, result)
         self.assertNotIn("private.example", result)
