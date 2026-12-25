@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .commands import CommandRouter
 from .research_summary_client import (
-    ResearchSummaryClient, ResearchSummaryError, format_rnd_summary,
+    ResearchSummaryClient, ResearchSummaryError, format_rnd_summary, format_dna_report,
 )
 
 
@@ -20,4 +20,4 @@ def register_rnd_report_command(
             return f"گزارش R&D دریافت نشد: {exc}"
         return format_rnd_summary(payload)
 
-    router.register("/rnd-report", handler)
+    async def dna_handler(message) -> str:\n        try:\n            payload = await summary_client.latest()\n        except ResearchSummaryError as exc:\n            return f"گزارش DNA دریافت نشد: {exc}"\n        return format_dna_report(payload)\n\n    router.register("/rnd-report", handler)\n    router.register("/dna-report", dna_handler)
