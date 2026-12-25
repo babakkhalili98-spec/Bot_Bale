@@ -15,6 +15,7 @@ from .engine_client import EngineClient
 from .engine_commands import register_engine_commands
 from .models import IncomingMessage
 from .research_inbox import ResearchInbox, register_research_inbox_commands
+from .research_report_commands import register_rnd_report_command
 from .conversation import ConversationKey
 from .sqlite_store import SQLiteConversationStore
 from .telegram_adapter import TelegramAdapter
@@ -68,6 +69,7 @@ async def start() -> None:
         router.register("/bot-status", status_command)
         register_research_inbox_commands(router, research_inbox)
         register_engine_commands(router, engine_client)
+        register_rnd_report_command(router)
         dispatcher = MessageDispatcher(text_handler=router)
         await adapter.polling_loop(dispatcher)
     finally:
