@@ -21,8 +21,9 @@ Working branch: development
 - AI text Q&A works only after configuring an OpenAI-compatible endpoint, API key, and model in the local .env. No provider is selected and no paid API use is assumed by default.
 - The assistant has bounded conversation context but no live tool bridge to the signal engine. Use the explicit engine commands for engine data.
 - Voice messages are downloaded through Bale/Telegram getFile APIs with a 20 MiB default bound; an optional OpenAI-compatible transcription adapter sends audio in memory to /audio/transcriptions and passes returned Persian text into the existing assistant pipeline. Audio is not persisted by the transcription component. Requires STT_API_BASE_URL, STT_API_KEY, and STT_MODEL.
+- /bot-status reports configuration readiness without exposing credentials or endpoint URLs.
 - Engine API command/client scaffolding is present, but no matching HTTP API server/routes currently exist in AI_Signal_Engine.
-- Report rendering is generic JSON formatting until real engine schemas are available.
+- Performance reports use a structured display for engine-supplied counts, rates, gross/net P&L, fees, slippage, compounded return, drawdown, methodology, data completeness, breakdowns, and an engine-supplied equity curve sparkline. The draft response schema is documented; values are never calculated by the bot.
 
 ## Blocked by external integration or configuration
 
