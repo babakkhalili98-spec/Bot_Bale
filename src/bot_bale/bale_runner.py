@@ -11,6 +11,7 @@ from .bale_adapter import BaleAdapter
 from .assistant import OpenAICompatibleAssistant
 from .commands import CommandRouter, help_command
 from .core import MessageDispatcher
+from .diagnostics import bot_status
 from .engine_client import EngineClient
 from .engine_commands import register_engine_commands
 from .models import IncomingMessage
@@ -58,6 +59,9 @@ async def start() -> None:
             history_store.clear(ConversationKey(message.platform, message.chat_id, message.user_id))
             return "حافظه گفت‌وگوی همین حساب پاک شد."
         router.register("/forget", forget_command)
+        async def status_command(message: IncomingMessage) -> str:
+            return bot_status("bale")
+        router.register("/bot-status", status_command)
         register_engine_commands(router, engine_client)
         transcriber = OpenAICompatibleTranscriber.from_env(adapter.download_voice)
         dispatcher = MessageDispatcher(text_handler=router, voice_transcriber=transcriber)
