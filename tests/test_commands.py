@@ -16,7 +16,10 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
 
         router = CommandRouter(fallback)
         router.register("/help", help_command)
-        self.assertIn("راهنمای", await router(incoming("/HELP")))\n        help_text = await help_command(incoming("/help"))\n        self.assertIn("/hypothesis", help_text)\n        self.assertIn("/research-inbox", help_text)
+        self.assertIn("راهنمای", await router(incoming("/HELP")))
+        help_text = await help_command(incoming("/help"))
+        self.assertIn("/hypothesis", help_text)
+        self.assertIn("/research-inbox", help_text)
 
     async def test_unknown_command_and_text_use_fallback(self):
         async def fallback(message):
