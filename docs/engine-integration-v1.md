@@ -44,7 +44,7 @@ All paths below are proposals, not currently verified engine endpoints.
 
 The `EngineClient` in `src/bot_bale/engine_client.py` provides GET-only methods for these proposed resources. It validates the `api_version: "v1"` response envelope and returns the engine's `data` without domain recalculation. It does not retry automatically, cache results, or claim that a live API exists.
 
-No write method is defined. In particular, there is no route to create, edit, close, invalidate, or approve a signal or research finding.
+No write method is defined in the ordinary EngineClient contract. In particular, this client has no route to create, edit, close, invalidate, or approve a signal or research finding. The separate DNA human-approval workflow is the sole planned exception: it uses a dedicated least-privilege approval client and narrowly scoped decision endpoint, never a generic write method. See `docs/dna-approval-workflow-v1.md`. That endpoint is not live until AI_Signal_Engine implements and tests its matching server-side authorization and state machine.
 
 ## 4. Response envelope
 
@@ -163,3 +163,12 @@ Proposed list endpoints should support bounded `limit` and an opaque `cursor`. F
 3. Contract examples and error responses are covered by engine-side tests.
 4. Bot_Bale client tests use mocked HTTP responses and verify timeouts, authentication, validation, pagination and error handling.
 5. A live read-only smoke test confirms real responses without creating or changing any engine data.
+
+
+## 9. DNA approval boundary (separate client; not live)
+
+The normal engine client remains GET-only. DNA approval is coordinated through a separate design in `docs/dna-approval-workflow-v1.md` and engine-side `docs/DNA_HUMAN_APPROVAL_GATE.md`.
+
+The only planned bot-originated mutation is a narrowly scoped decision (`approve`, `reject`, or `request_research`) against one immutable approval request. It must be protected by a distinct credential/permission, engine-side principal authorization, proposal-hash and DNA-base-version binding, expiry, idempotency, and an append-only audit log. Approval is not activation; the bot must wait for the engine's activation receipt. No generic DNA update, signal mutation, order, position, broker, or trade-execution method may be exposed.
+
+Until the engine API and authorization are implemented and contract-tested, Bot_Bale must remain read-only and must not show functional approval controls.
