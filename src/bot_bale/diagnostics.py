@@ -14,7 +14,7 @@ def bot_status(platform: str) -> str:
     engine = _configured("ENGINE_API_BASE_URL")
     token_name = "BALE_BOT_TOKEN" if platform == "bale" else "TELEGRAM_BOT_TOKEN"
     history = bool(os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3").strip())
-    history_limit = os.getenv("BOT_HISTORY_MAX_TURNS", "10").strip()
+    history_limit = os.getenv("BOT_HISTORY_MAX_TURNS", "30").strip()
     if not history_limit.isdigit() or not 1 <= int(history_limit) <= 100:
         history_limit = "تنظیم نامعتبر"
     lines = [
