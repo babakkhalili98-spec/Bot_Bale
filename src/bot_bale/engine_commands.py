@@ -9,10 +9,14 @@ from collections.abc import Callable
 
 from .commands import CommandRouter
 from .engine_client import EngineClient, EngineClientError
+from .report_formatter import format_performance_report
 
 
 def _render(label: str, response) -> str:
-    payload = json.dumps(response.data, ensure_ascii=False, indent=2, default=str)
+    if label == "گزارش عملکرد موتور":
+        payload = format_performance_report(response.data)
+    else:
+        payload = json.dumps(response.data, ensure_ascii=False, indent=2, default=str)
     if len(payload) > 3500:
         payload = payload[:3500] + "\n… (ادامه داده در خروجی کوتاه‌شده نمایش داده نشد)"
     lines = [label, f"نسخه API: {response.api_version}"]
