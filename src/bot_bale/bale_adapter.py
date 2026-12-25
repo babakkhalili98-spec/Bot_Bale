@@ -29,7 +29,7 @@ class BaleAdapter:
     platform_name = "bale"
 
     def __init__(self, token: str, *, api_base: str = "https://tapi.bale.ai",
-                 timeout: float = 40.0) -> None:
+                 timeout: float = 40.0, transport: httpx.AsyncBaseTransport | None = None) -> None:
         if not token or not token.strip():
             raise ValueError("Bale bot token is required")
         self._token = token.strip()
