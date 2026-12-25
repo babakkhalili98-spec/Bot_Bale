@@ -10,7 +10,7 @@ This repository starts with a platform-neutral foundation. Platform-specific API
 
 - Platforms: Bale and Telegram. Rubika is out of scope for now.
 - Input: text and voice messages.
-- Voice messages are intended to be transcribed to text; bot responses are text only. Speech-to-text is not wired yet.
+- Voice transcription code is optional and configuration-dependent; audio-related tests are intentionally excluded from the current test suite. Bot responses are text only.
 - No live voice-call experience and no audio replies.
 - The assistant may explain engine data and propose research hypotheses.
 - The assistant must not invent engine facts or change trading rules.
@@ -37,7 +37,7 @@ Telegram Adapter ─┘          │             Research Inbox
 - Explicit extension points for transcription, assistant, engine API, and persistence.
 - Automated unit tests for adapters, routing, and text-only replies.
 
-The runners support an optional OpenAI-compatible text assistant, persistent per-user SQLite conversation history, and an optional OpenAI-compatible speech-to-text service. Voice messages are downloaded through the platform file API with a configurable size limit, transcribed in memory, and passed to the same text assistant; audio is not persisted by the transcription component. Without STT credentials, the bot reports that transcription is disabled. Live engine integration is still blocked on the engine-side API. Unit tests do not replace real connection tests with bot tokens and provider credentials.
+The runners support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history. An optional speech-to-text implementation remains in the codebase, but audio tests are outside the current automated test scope. Live engine integration is still blocked on the engine-side API. Unit tests do not replace real connection tests with bot tokens and provider credentials.
 
 ## Running locally
 
