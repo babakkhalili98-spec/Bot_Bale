@@ -7,7 +7,7 @@ from .conversation import ConversationKey, Turn
 
 
 class SQLiteConversationStore:
-    def __init__(self, path: str | Path, max_turns: int = 10) -> None:
+    def __init__(self, path: str | Path, max_turns: int = 30) -> None:
         if max_turns < 1:
             raise ValueError("max_turns must be positive")
         self._max_turns = max_turns
@@ -35,7 +35,7 @@ class SQLiteConversationStore:
 
         path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
         try:
-            max_turns = int(os.getenv("BOT_HISTORY_MAX_TURNS", "10"))
+            max_turns = int(os.getenv("BOT_HISTORY_MAX_TURNS", "30"))
         except ValueError as exc:
             raise ValueError("BOT_HISTORY_MAX_TURNS must be an integer from 1 to 100") from exc
         if not 1 <= max_turns <= 100:
