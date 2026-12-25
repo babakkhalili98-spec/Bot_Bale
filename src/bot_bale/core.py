@@ -3,6 +3,7 @@
 from collections.abc import Awaitable, Callable
 
 from .models import IncomingMessage, MessageKind, OutgoingText
+from .transcription import TranscriptionError
 
 TextHandler = Callable[[IncomingMessage], Awaitable[str]]
 VoiceTranscriber = Callable[[IncomingMessage], Awaitable[str]]
@@ -27,7 +28,14 @@ class MessageDispatcher:
                     text="در حال حاضر تبدیل پیام صوتی به متن فعال نیست.",
                     reply_to_message_id=message.message_id,
                 )
-            prompt = await self._voice_transcriber(message)
+            try:
+                prompt = await self._voice_transcriber(message)
+            except TranscriptionError as exc:
+                return OutgoingText(
+                    chat_id=message.chat_id,
+                    text=f\"تبدیل پیام صوتی انجام نشد: {exc}\",
+                    reply_to_message_id=message.message_id,
+                )
         else:
             return OutgoingText(
                 chat_id=message.chat_id,
