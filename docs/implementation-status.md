@@ -8,7 +8,7 @@ Working branch: development
 - Shared message models, dispatcher, command router, and separate Bale/Telegram long-polling adapters.
 - Canonical UTC timestamp handling: accepts Unix seconds, milliseconds, ISO-8601; normalizes to UTC-aware datetimes.
 - Platform message timestamps now come from each platform's message date field.
-- Read-only EngineClient scaffold and commands for status, signals, signal detail, analysis, DNA, reports, and research. Report periods are restricted to yesterday, week, month, 3m, 6m, and year, with Persian aliases; routes remain provisional until the engine exposes them.
+- Read-only EngineClient scaffold and commands for status, signals, signal detail, analysis, DNA, reports, and research. Engine responses are bounded to 2 MiB, redirects are disabled, and only GET methods are exposed. Report periods are restricted to yesterday, week, month, 3m, 6m, and year, with Persian aliases; routes remain provisional until the engine exposes them.
 - OpenAI-compatible text-assistant adapter, activated only when all three provider settings are present.
 - SQLite conversation history wired into both platform runners, isolated by platform/chat/user and bounded to 10 turns by default; BOT_HISTORY_MAX_TURNS allows a validated per-user limit from 1 to 100.
 - /forget clears only the requesting user's conversation history.
@@ -19,7 +19,7 @@ Working branch: development
 ## Partially implemented / configuration-dependent
 
 - AI text Q&A works only after configuring an OpenAI-compatible endpoint, API key, and model in the local .env. No provider is selected and no paid API use is assumed by default.
-- The assistant has bounded per-user context and a bounded OpenAI-compatible function-calling bridge to read-only engine GET methods. Tools cover health, signal listing/detail, analysis, asset DNA, performance reports, and research reads. They are enabled only when ENGINE_API_BASE_URL is configured; actual results still require the engine-side API and a provider that supports function calling.
+- The assistant has bounded per-user context and a bounded OpenAI-compatible function-calling bridge to read-only engine GET methods. Tools cover health, signal listing/detail, analysis, asset DNA, performance reports, and research reads; calls are capped per round and tool output is size-limited. They are enabled only when ENGINE_API_BASE_URL is configured; actual results still require the engine-side API and a provider that supports function calling.
 - Voice input/transcription code remains optional and configuration-dependent. Per current project scope, audio-related tests have been removed from the test suite; no claim is made that voice handling has been verified.
 - /bot-status reports configuration readiness without exposing credentials or endpoint URLs.
 - /hypothesis stores a user-scoped local draft in SQLite; /research-inbox lists only that user's recent drafts; /clear-research-inbox clears only that user's drafts. These commands do not submit data to the engine.
