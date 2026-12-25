@@ -20,7 +20,7 @@ Working branch: development
 
 - AI text Q&A works only after configuring an OpenAI-compatible endpoint, API key, and model in the local .env. No provider is selected and no paid API use is assumed by default.
 - The assistant has bounded conversation context but no live tool bridge to the signal engine. Use the explicit engine commands for engine data.
-- Voice messages are downloaded through Bale/Telegram getFile APIs with a 20 MiB default bound; an optional OpenAI-compatible transcription adapter sends audio in memory to /audio/transcriptions and passes returned Persian text into the existing assistant pipeline. Audio is not persisted by the transcription component. Requires STT_API_BASE_URL, STT_API_KEY, and STT_MODEL.
+- Voice input/transcription code remains optional and configuration-dependent. Per current project scope, audio-related tests have been removed from the test suite; no claim is made that voice handling has been verified.
 - /bot-status reports configuration readiness without exposing credentials or endpoint URLs.
 - Engine API command/client scaffolding is present, but no matching HTTP API server/routes currently exist in AI_Signal_Engine.
 - Performance reports use a structured display for engine-supplied counts, rates, gross/net P&L, fees, slippage, compounded return, drawdown, methodology, data completeness, breakdowns, and an engine-supplied equity curve sparkline. The draft response schema is documented; values are never calculated by the bot.
@@ -29,7 +29,7 @@ Working branch: development
 
 1. AI service requires a user-selected compatible provider and local credentials. Never commit secrets or paste them into chat.
 2. Live engine connection is blocked because AI_Signal_Engine development currently has no operational HTTP API server/routes.
-3. Voice transcription requires a configured OpenAI-compatible speech-to-text provider and real-token smoke tests; local mocked tests cover download bounds, multipart submission, and error handling.
+3. Voice input is outside the current automated test scope. Do not treat its implementation as verified or spend the current development cycle on audio tests.
 4. Live Bale/Telegram smoke tests require bot tokens in local .env.
 5. Always-on deployment: runners are local long-polling processes; GitHub Actions is used for tests, not as a persistent bot host.
 6. Research submission requires an authenticated, audited engine-side intake endpoint. The bot must not mutate engine rules or signals.
@@ -61,4 +61,4 @@ Copy .env.example to .env. Configure only the platform and services you actually
 4. Add access controls, retention policy configuration, diagnostics, deployment instructions, and real-token smoke tests.
 5. Finalize performance report formatting against actual engine data and schema.
 
-Passing unit tests proves only the covered local code paths; it does not prove live platform connectivity, external model credentials, transcription, or engine API availability.
+Passing unit tests proves only the covered local code paths; it does not prove live platform connectivity, external model credentials, voice transcription, or engine API availability.
