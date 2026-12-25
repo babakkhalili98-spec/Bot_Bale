@@ -10,7 +10,7 @@ Working branch: development
 - Platform message timestamps now come from each platform's message date field.
 - Read-only EngineClient scaffold and commands for status, signals, signal detail, analysis, DNA, reports, and research. Report periods are restricted to yesterday, week, month, 3m, 6m, and year, with Persian aliases; routes remain provisional until the engine exposes them.
 - OpenAI-compatible text-assistant adapter, activated only when all three provider settings are present.
-- SQLite conversation history wired into both platform runners, isolated by platform/chat/user and bounded to the latest 10 turns by default.
+- SQLite conversation history wired into both platform runners, isolated by platform/chat/user and bounded to 10 turns by default; BOT_HISTORY_MAX_TURNS allows a validated per-user limit from 1 to 100.
 - /forget clears only the requesting user's conversation history.
 - Command parsing accepts platform addressing syntax such as /help@botname.
 - Provider failures/timeouts return controlled Persian error messages; failed responses are not stored as successful turns.
@@ -22,7 +22,7 @@ Working branch: development
 - The assistant has bounded per-user context and a bounded OpenAI-compatible function-calling bridge to read-only engine GET methods. Tools cover health, signal listing/detail, analysis, asset DNA, performance reports, and research reads. They are enabled only when ENGINE_API_BASE_URL is configured; actual results still require the engine-side API and a provider that supports function calling.
 - Voice input/transcription code remains optional and configuration-dependent. Per current project scope, audio-related tests have been removed from the test suite; no claim is made that voice handling has been verified.
 - /bot-status reports configuration readiness without exposing credentials or endpoint URLs.
-- /hypothesis stores a user-scoped local draft in SQLite; /research-inbox lists only that user's recent drafts. Neither command submits data to the engine.
+- /hypothesis stores a user-scoped local draft in SQLite; /research-inbox lists only that user's recent drafts; /clear-research-inbox clears only that user's drafts. These commands do not submit data to the engine.
 - Engine API command/client scaffolding is present, but no matching HTTP API server/routes currently exist in AI_Signal_Engine.
 - Performance reports use a structured display for engine-supplied counts, rates, gross/net P&L, fees, slippage, compounded return, drawdown, methodology, data completeness, breakdowns, and an engine-supplied equity curve sparkline. The draft response schema is documented; values are never calculated by the bot.
 
