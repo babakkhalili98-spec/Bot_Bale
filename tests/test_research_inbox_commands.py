@@ -55,6 +55,20 @@ class ResearchInboxCommandTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("۴۰۰۰ نویسه", long)
         self.assertEqual(self.inbox.recent("bale", "c1", "u1"), ())
 
+    async def test_clear_command_deletes_only_current_users_drafts(self):
+        await self.router(incoming(
+            "/hypothesis آیا افزایش حجم پیش از شکست مقاومت در تایم‌فریم یک‌ساعته تکرارپذیر است؟",
+            user_id="u1",
+        ))
+        await self.router(incoming(
+            "/hypothesis آیا رفتار قیمت پس از بازگشایی بازار در داده‌های گذشته تکرار می‌شود؟",
+            user_id="u2",
+        ))
+        answer = await self.router(incoming("/clear-research-inbox", user_id="u1"))
+        self.assertIn("1 فرضیه محلی", answer)
+        self.assertEqual(self.inbox.recent("bale", "c1", "u1"), ())
+        self.assertEqual(len(self.inbox.recent("bale", "c1", "u2")), 1)
+
     async def test_platform_bot_username_suffix_is_supported(self):
         answer = await self.router(incoming(
             "/hypothesis@research_bot آیا افزایش حجم پیش از شکست مقاومت در تایم‌فریم یک‌ساعته تکرارپذیر است؟"
