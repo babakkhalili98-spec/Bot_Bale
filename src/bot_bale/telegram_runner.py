@@ -17,6 +17,7 @@ from .engine_commands import register_engine_commands
 from .models import IncomingMessage
 from .research_inbox import ResearchInbox, register_research_inbox_commands
 from .research_report_commands import register_rnd_report_command
+from .research_dna_approval import register_research_dna_approval_command
 from .conversation import ConversationKey
 from .sqlite_store import SQLiteConversationStore
 
@@ -76,6 +77,7 @@ async def start() -> None:
         register_research_inbox_commands(router, research_inbox)
         register_engine_commands(router, engine_client)
         register_rnd_report_command(router)
+        register_research_dna_approval_command(router)
         dispatcher = MessageDispatcher(text_handler=router)
         await adapter.polling_loop(dispatcher)
     finally:
