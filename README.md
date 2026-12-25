@@ -68,6 +68,17 @@ python -m bot_bale.telegram_runner
 
 Keep `.env` on your own computer. Never commit real tokens or API keys, and never paste them into chat or GitHub. Stop a running bot with Ctrl+C.
 
+## Owner-only security mode
+
+Both runners enforce a fail-closed owner allowlist before any private command, AI-provider request, research-inbox operation, or engine read. Until an owner ID is configured, only `/start`, `/help`, and `/whoami` are available. Start the bot, send `/whoami`, then copy the displayed **User ID** into the matching local setting in `.env`:
+
+- Bale: `BOT_OWNER_IDS_BALE=your_user_id`
+- Telegram: `BOT_OWNER_IDS_TELEGRAM=your_user_id`
+
+Multiple owner IDs may be comma-separated. Keep this list minimal and never commit it. The two platforms have independent allowlists. This is an application-level control; sensitive approval actions will additionally require engine-side authentication and authorization. Do not approve DNA changes from group chats; private-chat binding is a required deployment hardening step before that feature is enabled.
+
+DNA approval is not live yet. The intended review/approval workflow is documented in `docs/dna-approval-workflow-v1.md`; no DNA change can be activated by the bot until the engine implements its audited approval API.
+
 ## Planned modules
 
 1. Extend the configured text-only AI assistant with safe, bounded engine tools.
