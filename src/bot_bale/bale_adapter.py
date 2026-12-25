@@ -34,7 +34,7 @@ class BaleAdapter:
             raise ValueError("Bale bot token is required")
         self._token = token.strip()
         self._base = api_base.rstrip("/")
-        self._client = httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=10.0))
+        self._client = httpx.AsyncClient(timeout=httpx.Timeout(timeout, connect=10.0), transport=transport)
         self._offset: int | None = None
 
     async def close(self) -> None:
