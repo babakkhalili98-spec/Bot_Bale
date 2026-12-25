@@ -1,0 +1,82 @@
+"""Read-only fetcher for the latest R&D summary published by AI_Signal_Engine."""
+from __future__ import annotations
+
+import json
+import os
+from urllib.parse import urlsplit
+
+import httpx
+
+
+DEFAULT_SUMMARY_URL = (
+    "https://raw.githubusercontent.com/babakkhalili98-spec/"
+    "AI_Signal_Engine/development/data/research/candle_baseline/latest_summary.json"
+)
+
+
+class ResearchSummaryError(Exception):
+    pass
+
+
+class ResearchSummaryClient:
+    def __init__(self, url: str | None = None, *, transport=None,
+                 timeout: float = 10.0, max_bytes: int = 2 * 1024 * 1024):
+        self.url = (url or DEFAULT_SUMMARY_URL).strip()
+        parsed = urlsplit(self.url)
+        if parsed.scheme != "https" or parsed.netloc != "raw.githubusercontent.com" or parsed.username or parsed.password:
+            raise ValueError("Research summary URL must use raw.githubusercontent.com HTTPS")
+        self.transport = transport
+        self.timeout = timeout
+        self.max_bytes = max_bytes
+
+    @classmethod
+    def from_env(cls):
+        return cls(os.getenv("RND_RESEARCH_SUMMARY_URL") or DEFAULT_SUMMARY_URL)
+
+    async def latest(self) -> dict:
+        try:
+            async with httpx.AsyncClient(
+                timeout=self.timeout, transport=self.transport,
+                follow_redirects=False,
+            ) as client:
+                async with client.stream("GET", self.url, headers={"Accept": "application/json"}) as response:
+                    response.raise_for_status()
+                    announced = response.headers.get("content-length")
+                    if announced and int(announced) > self.max_bytes:
+                        raise ResearchSummaryError("گزارش پژوهش از سقف حجم مجاز بزرگ‌تر است.")
+                    chunks, size = [], 0
+                    async for chunk in response.aiter_bytes():
+                        size += len(chunk)
+                        if size > self.max_bytes:
+                            raise ResearchSummaryError("گزارش پژوهش از سقف حجم مجاز بزرگ‌تر است.")
+                        chunks.append(chunk)
+            payload = json.loads(b"".join(chunks))
+        except ResearchSummaryError:
+            raise
+        except (httpx.HTTPError, ValueError, UnicodeDecodeError) as exc:
+            raise ResearchSummaryError("گزارش تازه R&D در دسترس نیست یا قالب آن معتبر نیست.") from exc
+        if not isinstance(payload, dict) or not isinstance(payload.get("summary"), dict):
+            raise ResearchSummaryError("ساختار گزارش R&D معتبر نیست.")
+        return payload
+
+
+def format_rnd_summary(payload: dict) -> str:
+    summary = payload["summary"]
+    scope = payload.get("scope") or {}
+    coverage = payload.get("coverage") or []
+    valid = sum(1 for row in coverage if row.get("status") == "VALID")
+    rejected = sum(1 for row in coverage if row.get("status") == "REJECTED")
+    lines = [
+        "گزارش آخرین پژوهش کندلی R&D",
+        f"شناسه اجرا: {payload.get('run_id', 'نامشخص')}",
+        f"زمان: {payload.get('created_at', 'نامشخص')}",
+        f"دارایی‌ها: {len(scope.get('symbols', []))}",
+        f"تایم‌فریم‌ها: {', '.join(scope.get('timeframes', []))}",
+        f"جفت دارایی/تایم‌فریم معتبر: {valid}",
+        f"جفت ردشده به‌علت کیفیت داده: {rejected}",
+        f"ارزیابی‌ها: {summary.get('evaluations', 0)}",
+        f"وضعیت DNA: {payload.get('dna_state', 'RESEARCH_ONLY')}",
+        "روش: ارزیابی بازده آینده؛ بدون سفارش و بدون معامله شبیه‌سازی‌شده.",
+        "این گزارش پژوهشی است و به‌معنی تأیید یا فعال‌سازی DNA نیست.",
+    ]
+    return "\n".join(lines)
