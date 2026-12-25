@@ -40,7 +40,7 @@ class TelegramAdapter:
         self._token = token.strip()
         self._base = api_base.rstrip("/")
         self._client = httpx.AsyncClient(
-            timeout=httpx.Timeout(timeout, connect=10.0)
+            timeout=httpx.Timeout(timeout, connect=10.0), transport=transport
         )
         self._offset: int | None = None
 
