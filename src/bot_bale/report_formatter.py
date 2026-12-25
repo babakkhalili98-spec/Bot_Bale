@@ -22,6 +22,19 @@ def _display(value: Any) -> str:
     return str(value)
 
 
+def _sparkline(values: Any) -> str | None:
+    if not isinstance(values, list) or not values:
+        return None
+    numeric = [float(value) for value in values if isinstance(value, (int, float)) and not isinstance(value, bool)]
+    if len(numeric) != len(values):
+        return None
+    low, high = min(numeric), max(numeric)
+    bars = "▁▂▃▄▅▆▇█"
+    if high == low:
+        return bars[3] * len(numeric)
+    return "".join(bars[round((value - low) / (high - low) * (len(bars) - 1))] for value in numeric)
+
+
 def format_performance_report(data: Any) -> str:
     """Format engine fields as-is; do not calculate or infer missing metrics."""
     if not isinstance(data, dict):
@@ -51,6 +64,9 @@ def format_performance_report(data: Any) -> str:
     for key in ("data_completeness", "methodology"):
         if key in data:
             lines.append(f"{LABELS[key]}: {_display(data[key])}")
+    curve = _sparkline(data.get("equity_curve"))
+    if curve is not None:
+        lines.append(f"نمودار فشرده ارزش حساب (بر اساس داده موتور): {curve}")
     breakdown = data.get("breakdown")
     if isinstance(breakdown, list):
         lines.append("تفکیک گزارش:")
