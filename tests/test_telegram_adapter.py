@@ -32,6 +32,19 @@ class TelegramNormalizationTests(unittest.TestCase):
         })
         self.assertEqual(message.kind, MessageKind.UNSUPPORTED)
 
+
+    def test_voice_update_is_unsupported_and_has_no_media_file_id(self):
+        message = TelegramAdapter._normalize({
+            "message": {
+                "message_id": 16,
+                "chat": {"id": 100},
+                "from": {"id": 200},
+                "voice": {"file_id": "must-not-be-downloaded"},
+            },
+        })
+        self.assertEqual(message.kind, MessageKind.UNSUPPORTED)
+        self.assertFalse(hasattr(message, "media_file_id"))
+
     def test_updates_without_message_are_ignored(self):
         self.assertIsNone(TelegramAdapter._normalize({"update_id": 2}))
 
