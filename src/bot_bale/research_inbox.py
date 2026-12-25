@@ -94,9 +94,9 @@ def register_research_inbox_commands(router, inbox: ResearchInbox) -> None:
             return "صندوق فرضیه‌های پژوهشی شما خالی است."
         lines = ["فرضیه‌های ثبت‌شده شما (حداکثر ۱۰ مورد اخیر):"]
         for item_id, hypothesis, status, created_at in items:
-            lines.append(f"#{item_id} | {status} | {created_at}\\n{hypothesis}")
+            lines.append(f"#{item_id} | {status} | {created_at}\n{hypothesis}")
         lines.append("وضعیت همه موارد محلی است؛ هنوز به موتور ارسال نشده‌اند.")
-        return "\\n\\n".join(lines)
+        return "\n\n".join(lines)
 
     async def clear_hypotheses(message) -> str:
         count = inbox.clear(message.platform, message.chat_id, message.user_id)
