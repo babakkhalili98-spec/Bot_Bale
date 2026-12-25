@@ -98,6 +98,22 @@ class EngineClientTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(EngineTransportError, "timed out"):
             await client.health()
 
+    async def test_oversized_engine_response_is_rejected(self):
+        async def handler(request):
+            return httpx.Response(200, content=b"x" * 2048)
+
+        client = EngineClient(
+            "https://engine.example",
+            transport=httpx.MockTransport(handler),
+            max_response_bytes=1024,
+        )
+        with self.assertRaisesRegex(EngineResponseError, "size limit"):
+            await client.health()
+
+    async def test_invalid_response_size_limit_rejected(self):
+        with self.assertRaises(EngineConfigurationError):
+            EngineClient("https://engine.example", max_response_bytes=100)
+
     async def test_malformed_json_rejected(self):
         async def handler(request):
             return httpx.Response(200, content=b"not-json")
