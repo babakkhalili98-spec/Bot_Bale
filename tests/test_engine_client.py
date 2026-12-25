@@ -110,6 +110,14 @@ class EngineClientTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(EngineResponseError, "size limit"):
             await client.health()
 
+    async def test_invalid_content_length_is_rejected(self):
+        async def handler(request):
+            return httpx.Response(200, headers={"content-length": "invalid"}, content=b"{}")
+
+        client = EngineClient("https://engine.example", transport=httpx.MockTransport(handler))
+        with self.assertRaisesRegex(EngineResponseError, "invalid Content-Length"):
+            await client.health()
+
     async def test_invalid_response_size_limit_rejected(self):
         with self.assertRaises(EngineConfigurationError):
             EngineClient("https://engine.example", max_response_bytes=100)
