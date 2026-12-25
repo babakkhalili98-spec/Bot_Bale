@@ -180,6 +180,8 @@ class OpenAICompatibleAssistant:
                         return answer.strip()
                     if self._engine is None or round_index >= 2:
                         return "مدل درخواست ابزار نامعتبر یا بیش از حد مجاز صادر کرد؛ پاسخی از داده موتور ارائه نشد."
+                    if len(tool_calls) > 4:
+                        return "مدل بیش از سقف مجاز درخواست ابزار صادر کرد؛ داده‌ای از موتور دریافت نشد."
                     messages.append(assistant_message)
                     for call in tool_calls:
                         if not isinstance(call, dict):
@@ -194,10 +196,13 @@ class OpenAICompatibleAssistant:
                         except (TypeError, ValueError):
                             arguments = None
                         result_data = await self._engine_tool(name, arguments)
+                        tool_content = json.dumps(result_data, ensure_ascii=False, default=str)
+                        if len(tool_content) > 20000:
+                            tool_content = tool_content[:20000] + "… [خروجی ابزار کوتاه شد]"
                         messages.append({
                             "role": "tool",
                             "tool_call_id": call_id,
-                            "content": json.dumps(result_data, ensure_ascii=False, default=str),
+                            "content": tool_content,
                         })
                 return "پاسخ نهایی از سرویس هوش مصنوعی دریافت نشد."
         except httpx.TimeoutException:
