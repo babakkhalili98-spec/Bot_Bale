@@ -71,3 +71,24 @@ class TelegramOutgoingMessageTests(unittest.TestCase):
             },
         })
         self.assertEqual(message.received_at.isoformat(), "2027-01-01T00:00:00+00:00")
+
+
+
+class TelegramPollingAcknowledgementTests(unittest.IsolatedAsyncioTestCase):
+    async def test_get_updates_defers_offset_acknowledgement(self):
+        import json
+        import httpx
+
+        requests = []
+        async def handler(request):
+            requests.append(json.loads(request.content))
+            return httpx.Response(200, json={"ok": True, "result": [{"update_id": 7}]})
+
+        adapter = TelegramAdapter("test-token", transport=httpx.MockTransport(handler))
+        try:
+            await adapter.get_updates()
+            self.assertIsNone(adapter._offset)
+            await adapter.get_updates()
+            self.assertNotIn("offset", requests[1])
+        finally:
+            await adapter.close()
