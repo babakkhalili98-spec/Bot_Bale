@@ -16,6 +16,7 @@ from .engine_commands import register_engine_commands
 from .models import IncomingMessage
 from .conversation import ConversationKey
 from .sqlite_store import SQLiteConversationStore
+from .transcription import OpenAICompatibleTranscriber
 
 
 async def start() -> None:
@@ -58,7 +59,8 @@ async def start() -> None:
             return "حافظه گفت‌وگوی همین حساب پاک شد."
         router.register("/forget", forget_command)
         register_engine_commands(router, engine_client)
-        dispatcher = MessageDispatcher(text_handler=router)
+        transcriber = OpenAICompatibleTranscriber.from_env(adapter.download_voice)
+        dispatcher = MessageDispatcher(text_handler=router, voice_transcriber=transcriber)
         await adapter.polling_loop(dispatcher)
     finally:
         await adapter.close()
