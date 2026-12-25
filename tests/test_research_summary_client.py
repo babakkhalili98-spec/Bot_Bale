@@ -4,7 +4,7 @@ import unittest
 import httpx
 
 from bot_bale.research_summary_client import (
-    ResearchSummaryClient, ResearchSummaryError, format_rnd_summary,
+    ResearchSummaryClient, ResearchSummaryError, format_rnd_summary, format_dna_report,
 )
 
 
@@ -59,3 +59,26 @@ class ResearchSummaryClientTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+def test_printer_friendly_dna_report_lists_approved_evidence():
+    rendered = format_dna_report({
+        "run_id": "run-1",
+        "created_at": "2026-12-26T00:00:00Z",
+        "research_dna_registry": [{
+            "proposal_id": "abc123",
+            "approved_by": "owner",
+            "approved_at": "2026-12-25T00:00:00Z",
+            "scope": {"symbol": "BTCUSDT", "timeframe": "1h",
+                      "direction": "BUY", "tool": "ema", "horizon_bars": 3},
+            "metrics": {"oos": {"samples": 50, "mean_forward_return": 0.01,
+                                "median_forward_return": 0.008,
+                                "directional_hit_rate": 0.6}},
+            "production_activation": "PROHIBITED_WITHOUT_SEPARATE_EXPLICIT_APPROVAL",
+        }],
+    })
+    assert "گزارش قابل چاپ DNA پژوهشی" in rendered
+    assert "BTCUSDT" in rendered
+    assert "abc123" in rendered
+    assert "PROHIBITED_WITHOUT_SEPARATE_EXPLICIT_APPROVAL" in rendered
