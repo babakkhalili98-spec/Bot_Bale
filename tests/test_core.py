@@ -25,5 +25,27 @@ class DispatcherTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reply.text, "received: hello")
         self.assertEqual(reply.reply_to_message_id, "m1")
 
+    async def test_unsupported_message_is_rejected_without_calling_text_handler(self):
+        calls = []
+
+        async def handler(message):
+            calls.append(message)
+            return "should not be called"
+
+        dispatcher = MessageDispatcher(text_handler=handler)
+        incoming = IncomingMessage(
+            platform="test",
+            user_id="u1",
+            chat_id="c1",
+            message_id="m2",
+            kind=MessageKind.UNSUPPORTED,
+        )
+
+        reply = await dispatcher.dispatch(incoming)
+
+        self.assertIn("پیام متنی", reply.text)
+        self.assertEqual(reply.reply_to_message_id, "m2")
+        self.assertEqual(calls, [])
+
 if __name__ == "__main__":
     unittest.main()
