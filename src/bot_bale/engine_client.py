@@ -116,8 +116,13 @@ class EngineClient:
                 async with client.stream("GET", url, params=params, headers=headers) as response:
                     response.raise_for_status()
                     content_length = response.headers.get("content-length")
-                    if content_length and int(content_length) > self._max_response_bytes:
-                        raise EngineResponseError("Engine response exceeds configured size limit")
+                    if content_length:
+                        try:
+                            announced_size = int(content_length)
+                        except ValueError as exc:
+                            raise EngineResponseError("Engine response has invalid Content-Length") from exc
+                        if announced_size > self._max_response_bytes:
+                            raise EngineResponseError("Engine response exceeds configured size limit")
                     async for chunk in response.aiter_bytes():
                         total += len(chunk)
                         if total > self._max_response_bytes:
