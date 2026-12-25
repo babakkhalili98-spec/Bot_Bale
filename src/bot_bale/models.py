@@ -10,7 +10,6 @@ from enum import StrEnum
 
 class MessageKind(StrEnum):
     TEXT = "text"
-    VOICE = "voice"
     UNSUPPORTED = "unsupported"
 
 
@@ -22,7 +21,6 @@ class IncomingMessage:
     message_id: str
     kind: MessageKind
     text: str | None = None
-    media_file_id: str | None = None
     received_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     reply_to_message_id: str | None = None
 
@@ -31,8 +29,6 @@ class IncomingMessage:
             raise ValueError("platform, user_id, and chat_id are required")
         if self.kind is MessageKind.TEXT and not (self.text and self.text.strip()):
             raise ValueError("text messages must contain non-empty text")
-        if self.kind is MessageKind.VOICE and not self.media_file_id:
-            raise ValueError("voice messages must contain a media_file_id")
 
 
 @dataclass(frozen=True, slots=True)
