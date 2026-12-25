@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 
-from bot_bale.assistant import OpenAICompatibleAssistant
+from bot_bale.assistant import AssistantConfigurationError, OpenAICompatibleAssistant
 from bot_bale.conversation import ConversationKey
 from bot_bale.models import IncomingMessage, MessageKind
 from bot_bale.sqlite_store import SQLiteConversationStore
@@ -174,7 +174,7 @@ class AssistantTests(unittest.IsolatedAsyncioTestCase):
                     "store": store,
                 }
                 options.update(override)
-                with self.subTest(override=override), self.assertRaises(ValueError):
+                with self.subTest(override=override), self.assertRaises(AssistantConfigurationError):
                     OpenAICompatibleAssistant(**options)
         finally:
             store.close()
