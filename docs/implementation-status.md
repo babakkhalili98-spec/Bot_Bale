@@ -20,7 +20,7 @@ Working branch: development
 
 - AI text Q&A works only after configuring an OpenAI-compatible endpoint, API key, and model in the local .env. No provider is selected and no paid API use is assumed by default.
 - The assistant has bounded conversation context but no live tool bridge to the signal engine. Use the explicit engine commands for engine data.
-- Voice messages are recognized, but downloading media and transcription are not implemented.
+- Voice messages are downloaded through Bale/Telegram getFile APIs with a 20 MiB default bound; an optional OpenAI-compatible transcription adapter sends audio in memory to /audio/transcriptions and passes returned Persian text into the existing assistant pipeline. Audio is not persisted by the transcription component. Requires STT_API_BASE_URL, STT_API_KEY, and STT_MODEL.
 - Engine API command/client scaffolding is present, but no matching HTTP API server/routes currently exist in AI_Signal_Engine.
 - Report rendering is generic JSON formatting until real engine schemas are available.
 
@@ -28,7 +28,7 @@ Working branch: development
 
 1. AI service requires a user-selected compatible provider and local credentials. Never commit secrets or paste them into chat.
 2. Live engine connection is blocked because AI_Signal_Engine development currently has no operational HTTP API server/routes.
-3. Voice transcription requires platform media-download support and a configured speech-to-text provider.
+3. Voice transcription requires a configured OpenAI-compatible speech-to-text provider and real-token smoke tests; local mocked tests cover download bounds, multipart submission, and error handling.
 4. Live Bale/Telegram smoke tests require bot tokens in local .env.
 5. Always-on deployment: runners are local long-polling processes; GitHub Actions is used for tests, not as a persistent bot host.
 6. Research submission requires an authenticated, audited engine-side intake endpoint. The bot must not mutate engine rules or signals.
@@ -54,7 +54,7 @@ Copy .env.example to .env. Configure only the platform and services you actually
 
 ## Next implementation order
 
-1. Add voice media download and speech-to-text after provider choice.
+1. Run real Bale/Telegram voice smoke tests after configuring platform tokens and STT credentials.
 2. Implement the real read-only API in AI_Signal_Engine and validate client routes against engine-side contract tests.
 3. Add a controlled, authenticated research-intake path only after the engine exposes an audited endpoint.
 4. Add access controls, retention policy configuration, diagnostics, deployment instructions, and real-token smoke tests.
