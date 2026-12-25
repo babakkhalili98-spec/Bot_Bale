@@ -20,6 +20,7 @@ class CommandTests(unittest.IsolatedAsyncioTestCase):
         help_text = await help_command(incoming("/help"))
         self.assertIn("/hypothesis", help_text)
         self.assertIn("/research-inbox", help_text)
+        self.assertIn("/clear-research-inbox", help_text)
 
     async def test_unknown_command_and_text_use_fallback(self):
         async def fallback(message):
