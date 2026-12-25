@@ -35,7 +35,7 @@ async def start() -> None:
     history_db_path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
     history_store = SQLiteConversationStore(history_db_path)
     research_inbox = ResearchInbox(history_db_path)
-    assistant = OpenAICompatibleAssistant.from_env(history_store)
+    assistant = OpenAICompatibleAssistant.from_env(history_store, engine_client)
 
     async def assistant_fallback(message: IncomingMessage) -> str:
         if assistant is not None:
