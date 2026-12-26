@@ -20,7 +20,10 @@ class EngineCommandTests(unittest.IsolatedAsyncioTestCase):
             return "fallback"
 
         router = CommandRouter(fallback)
-        service = register_engine_commands(router, client)
+        preferences = type("Preferences", (), {"enabled": lambda self, message: {
+            "crypto": True, "forex": True, "energy": True, "metals": True, "indices": True,
+        }})()
+        service = register_engine_commands(router, client, preferences)
         return router, service
 
     async def test_unconfigured_client_never_fabricates_engine_data(self):
@@ -31,7 +34,7 @@ class EngineCommandTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_signals_command_passes_filters(self):
         client = AsyncMock()
-        client.signals.return_value = EngineResponse("v1", [{"signal_id": "S-1"}])
+        client.signals.return_value = EngineResponse("v1", [{"signal_id": "S-1", "market": "crypto"}])
         router, _ = await self.make_router(client)
         answer = await router(incoming("/signals btcusdt 5"))
         client.signals.assert_awaited_once_with(symbol="BTCUSDT", limit=5)
