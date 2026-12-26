@@ -51,3 +51,12 @@ The ChatGPT read-only view and both Bot_Bale platform adapters use the same pres
 وضعیت ثبت‌شده: ...
 وضعیت اجرا: فقط پژوهشی؛ هیچ سفارشی اجرا نمی‌شود.
 ```
+
+
+## Frozen scoring while indicator experiments are running
+
+- Keep the engine's current provisional 100-point score model and configured minimum acceptance threshold unchanged until the indicator R&D experiments are completed, evaluated out of sample, and explicitly approved by the user.
+- The current configured minimum is 70/100. Bot_Bale and ChatGPT must not add, remove, or reinterpret a second score threshold.
+- Indicator research findings remain research-only and must not affect operational score weights, confirmations, confluence, BUY/SELL limits, or signal eligibility before approval.
+- Display the engine score as analysis quality, never as win probability. Preserve the exact source value.
+- Any proposed scoring change requires documented experiment results, out-of-sample validation, a before/after comparison, and explicit user approval.
