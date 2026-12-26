@@ -13,6 +13,7 @@ from .commands import CommandRouter, help_command, whoami_command
 from .core import MessageDispatcher
 from .diagnostics import bot_status
 from .engine_client import EngineClient
+from .engine_snapshot import PublishedSnapshotClient
 from .engine_commands import register_engine_commands
 from .market_preferences import MarketPreferences
 from .models import IncomingMessage
@@ -38,6 +39,7 @@ async def start() -> None:
 
     access_policy = AccessPolicy.from_env("bale")
     engine_client = EngineClient.from_env() if os.getenv("ENGINE_API_BASE_URL", "").strip() else None
+    engine_data_client = engine_client or PublishedSnapshotClient.from_env()
     history_db_path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
     history_store = SQLiteConversationStore.from_env()
     research_inbox = ResearchInbox(history_db_path)
@@ -80,7 +82,7 @@ async def start() -> None:
         router.register("/forget", forget_command)
         router.register("/bot-status", status_command)
         register_research_inbox_commands(router, research_inbox)
-        register_engine_commands(router, engine_client, market_preferences)
+        register_engine_commands(router, engine_data_client, market_preferences)
         router.register("/markets", market_preferences.command)
         register_rnd_report_command(router)
         register_research_dna_approval_command(router)
