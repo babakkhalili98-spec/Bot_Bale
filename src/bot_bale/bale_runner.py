@@ -44,7 +44,7 @@ async def start() -> None:
     history_store = SQLiteConversationStore.from_env()
     research_inbox = ResearchInbox(history_db_path)
     market_preferences = MarketPreferences(history_db_path)
-    assistant = OpenAICompatibleAssistant.from_env(history_store, engine_client)
+    assistant = OpenAICompatibleAssistant.from_env(history_store, engine_data_client)
 
     async def assistant_fallback(message: IncomingMessage) -> str:
         if assistant is not None:
