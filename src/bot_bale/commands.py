@@ -1,9 +1,12 @@
 """Platform-neutral command routing with optional fail-closed access control."""
 from collections.abc import Awaitable, Callable
+import logging
 
 from .models import IncomingMessage
 
 Handler = Callable[[IncomingMessage], Awaitable[str]]
+
+logger = logging.getLogger(__name__)
 
 
 class CommandRouter:
@@ -41,6 +44,7 @@ class CommandRouter:
                     "تا زمان ثبت شناسه مالک، فقط راهنما و شناسه قابل مشاهده است."
                 )
         handler = self._commands.get(command_name)
+        logger.info("Message routing: command=%s registered=%s", command_name or "<text>", handler is not None)
         if handler is not None:
             return await handler(message)
         return await self._fallback(message)
