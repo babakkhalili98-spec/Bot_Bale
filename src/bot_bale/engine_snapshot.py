@@ -123,7 +123,7 @@ class PublishedSnapshotClient:
     async def health(self) -> EngineResponse:
         snapshot = await self._load()
         data = {
-            "status": "ok" if snapshot.get("scan_status") != "error" else "error",
+            "status": "snapshot_available" if snapshot.get("scan_status") != "error" else "scan_error",
             "source": "GitHub Actions published snapshot",
             "scan_status": snapshot.get("scan_status"),
             "generated_at_utc": snapshot.get("generated_at_utc"),
