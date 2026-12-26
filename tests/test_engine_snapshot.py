@@ -1,5 +1,6 @@
 import json
 import unittest
+from datetime import datetime, timezone
 
 import httpx
 
@@ -10,7 +11,7 @@ from bot_bale.engine_snapshot import PublishedSnapshotClient, DEFAULT_SNAPSHOT_U
 def snapshot(**overrides):
     data = {
         "schema_version": 1,
-        "generated_at_utc": "2026-12-26T12:00:00Z",
+        "generated_at_utc": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "engine": "AI_Signal_Engine",
         "source_commit": "abc123",
         "mode": "signal_only",
@@ -60,6 +61,14 @@ class PublishedSnapshotClientTests(unittest.IsolatedAsyncioTestCase):
         client = PublishedSnapshotClient(transport=httpx.MockTransport(handler))
         result = await client.signal("sig-1")
         self.assertEqual(result.data["symbol"], "BTCUSDT")
+
+    async def test_marks_old_snapshot_stale(self):
+        async def handler(request):
+            return httpx.Response(200, json=snapshot(generated_at_utc="2020-01-01T00:00:00Z"))
+
+        client = PublishedSnapshotClient(transport=httpx.MockTransport(handler))
+        health = await client.health()
+        self.assertEqual(health.data["status"], "stale_snapshot")
 
     async def test_rejects_snapshot_that_allows_execution(self):
         async def handler(request):
