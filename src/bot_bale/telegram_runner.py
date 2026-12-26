@@ -14,6 +14,7 @@ from .core import MessageDispatcher
 from .diagnostics import bot_status
 from .engine_client import EngineClient
 from .engine_commands import register_engine_commands
+from .market_preferences import MarketPreferences
 from .models import IncomingMessage
 from .research_inbox import ResearchInbox, register_research_inbox_commands
 from .research_report_commands import register_rnd_report_command
@@ -37,6 +38,7 @@ async def start() -> None:
     history_db_path = os.getenv("BOT_HISTORY_DB", "data/conversations.sqlite3")
     history_store = SQLiteConversationStore.from_env()
     research_inbox = ResearchInbox(history_db_path)
+    market_preferences = MarketPreferences(history_db_path)
     assistant = OpenAICompatibleAssistant.from_env(history_store, engine_client)
 
     async def assistant_fallback(message: IncomingMessage) -> str:
@@ -75,7 +77,8 @@ async def start() -> None:
         router.register("/forget", forget_command)
         router.register("/bot-status", status_command)
         register_research_inbox_commands(router, research_inbox)
-        register_engine_commands(router, engine_client)
+        register_engine_commands(router, engine_client, market_preferences)
+        router.register("/markets", market_preferences.command)
         register_rnd_report_command(router)
         register_research_dna_approval_command(router)
         dispatcher = MessageDispatcher(text_handler=router)
@@ -84,3 +87,4 @@ async def start() -> None:
         await adapter.close()
         history_store.close()
         research_inbox.close()
+        market_preferences.close()
