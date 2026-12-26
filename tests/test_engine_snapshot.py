@@ -48,6 +48,7 @@ class PublishedSnapshotClientTests(unittest.IsolatedAsyncioTestCase):
         health = await client.health()
         signals = await client.signals(symbol="btcusdt", timeframe="4H", limit=5)
         self.assertEqual(health.data["signal_count"], 1)
+        self.assertEqual(health.data["status"], "snapshot_available")
         self.assertFalse(health.data["execution_allowed"])
         self.assertEqual(signals.data[0]["signal_id"], "sig-1")
         self.assertEqual(methods, ["GET", "GET"])
