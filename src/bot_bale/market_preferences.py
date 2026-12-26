@@ -51,8 +51,12 @@ def filter_signals(data, enabled):
         if not isinstance(row,dict):
             raise ValueError("ساختار سیگنال نامعتبر است")
         market=row.get("market")
-        if not isinstance(market,str) or market.lower() not in MARKETS:
-            raise ValueError("نوع بازار سیگنال مشخص نیست")
+        if not isinstance(market, str) or market.lower() not in MARKETS:
+            # Unknown market classification is only shown when no market is disabled.
+            # This avoids leaking a disabled market through an unclassified record.
+            if all(enabled.get(key, False) for key in MARKETS):
+                kept.append(row)
+            continue
         if enabled[market.lower()]:
             kept.append(row)
     if wrapper is None:
