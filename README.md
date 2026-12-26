@@ -35,7 +35,7 @@ Telegram Adapter ─┘          │             Research Inbox
 - Explicit extension points for the assistant, engine API, and persistence.
 - Automated unit tests for adapters, routing, and text-only replies.
 
-The runners support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history. Audio handling and speech-to-text have been removed from the application. Live engine integration is still blocked on the engine-side API. Unit tests do not replace real connection tests with bot tokens and provider credentials.
+The runners support an optional OpenAI-compatible text assistant and persistent per-user SQLite conversation history. Audio handling and speech-to-text have been removed from the application. Bale now has an interim read-only bridge to the engine's GitHub-published signal snapshot; this is periodic publication data, not a live API. The full operational engine API is still blocked on durable engine services and deployment. Unit tests do not replace real connection tests with bot tokens and provider credentials.
 
 ## Running locally
 
@@ -99,7 +99,7 @@ DNA approval is not live yet. The intended review/approval workflow is documente
 
 ## Engine-backed commands
 
-Both platform runners register the same read-only engine commands:
+Both platform runners register the same read-only command surface:
 
 - `/engine-status`
 - `/signals [SYMBOL] [LIMIT]`
@@ -110,6 +110,8 @@ Both platform runners register the same read-only engine commands:
 - `/research [STATUS]`
 - `/forget`
 
-Set `ENGINE_API_BASE_URL` (and optionally `ENGINE_API_TOKEN`) in the local, untracked `.env` file to configure the client. If the base URL is absent, engine commands explicitly report that no engine data was fetched. If the proposed API is unavailable or incompatible, the bot reports the read error rather than showing fabricated data. When the assistant provider supports function calling, natural-language questions can invoke the same bounded read-only engine client; only GET tools are exposed, and the engine routes must exist before this can return live data.
+For the Bale runner, if `ENGINE_API_BASE_URL` is blank, the bot uses the interim public snapshot configured by `ENGINE_SNAPSHOT_URL` (default: the engine repository's `published/latest_signals.json`). This bridge supports only publication status, latest published signal listing, and lookup within that latest snapshot. It validates the schema, source, timestamp, record count, and `execution_allowed=false`; stale snapshots are marked stale. The engine publisher currently runs on a schedule, so this is not real-time.
 
-**Important:** The API routes are still proposed, not confirmed as implemented by AI_Signal_Engine. These command handlers and tests validate Bot_Bale's routing and formatting only; they do not prove live engine connectivity.
+Analysis, lifecycle event history, DNA, R&D, scores and performance reports require the future authenticated operational API. The Telegram runner currently requires `ENGINE_API_BASE_URL` for engine reads. Do not configure a guessed endpoint. If the operational API is unavailable or incompatible, the bot reports the read error rather than showing fabricated data.
+
+The engine snapshot and future API are read-only. The bot does not calculate trading analysis, change signal state, alter DNA, or place real/simulated orders. See `docs/engine-snapshot-bridge-v1.md` and `docs/engine-integration-v1.md`.
