@@ -11,6 +11,7 @@ from .commands import CommandRouter
 from .engine_client import EngineClient, EngineClientError
 from .report_formatter import format_performance_report
 from .market_preferences import filter_signals
+from .signal_formatter import format_signal, format_signal_list
 
 
 def _render(label: str, response) -> str:
@@ -74,6 +75,8 @@ class EngineCommandService:
             response = await operation(**params)
             data = filter_signals(response.data, self._preferences.enabled(message))
             from dataclasses import replace
+            if isinstance(data, list):
+                return format_signal_list(data, generated_at=response.data_timestamp)
             return _render("فهرست سیگنال‌ها", replace(response, data=data))
         except (EngineClientError, ValueError) as exc:
             return f"نمایش سیگنال‌ها ممکن نیست: {exc}"
@@ -83,7 +86,15 @@ class EngineCommandService:
         if len(parts) != 2:
             return "قالب فرمان: /signal SIGNAL_ID"
         operation = self._client.signal if self._client else None
-        return await self._request(operation, "جزئیات سیگنال", parts[1]) if operation else await self._request(None, "جزئیات سیگنال")
+        if operation is None:
+            return await self._request(None, "جزئیات سیگنال")
+        try:
+            response = await operation(parts[1])
+        except EngineClientError as exc:
+            return f"دریافت اطلاعات از موتور ناموفق بود: {exc}"
+        if isinstance(response.data, dict) and (response.data.get("signal_id") or response.data.get("report_id")):
+            return format_signal(response.data, generated_at=response.data_timestamp)
+        return _render("جزئیات سیگنال", response)
 
     async def analysis(self, message) -> str:
         parts = (message.text or "").split()
