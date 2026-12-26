@@ -29,6 +29,9 @@ async def start() -> None:
         level=os.getenv("LOG_LEVEL", "INFO"),
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    # httpx logs full request URLs at INFO; Bale API URLs contain the bot token.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     token = os.getenv("BALE_BOT_TOKEN", "").strip()
     if not token:
         raise RuntimeError("BALE_BOT_TOKEN is missing. Set it in your local .env file.")
