@@ -1,7 +1,7 @@
 # AI_Signal_Engine Integration Contract (Draft v1)
 
-**Status:** Proposed contract for coordination only.  
-**Implementation status:** The client scaffold exists in Bot_Bale; the routes and schemas are not verified or published by AI_Signal_Engine.  
+**Status:** Proposed contract for the future operational API.  
+**Implementation status:** An interim read-only GitHub publication-snapshot adapter is implemented for status and latest published signals only. The HTTP routes and schemas below remain unverified and are not published by AI_Signal_Engine. See `docs/engine-snapshot-bridge-v1.md`.  
 **Direction:** Bot_Bale is a read-only consumer. The engine remains the source of truth.
 
 This document proposes an HTTP/JSON boundary for Bot_Bale. It is not evidence that these routes currently exist in AI_Signal_Engine. Before enabling a live connection, both repositories must agree on the contract and the engine must implement and publish it.
