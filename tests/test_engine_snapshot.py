@@ -3,7 +3,7 @@ import unittest
 
 import httpx
 
-from bot_bale.engine_client import EngineResponseError
+from bot_bale.engine_client import EngineConfigurationError, EngineResponseError
 from bot_bale.engine_snapshot import PublishedSnapshotClient, DEFAULT_SNAPSHOT_URL
 
 
@@ -81,7 +81,7 @@ class PublishedSnapshotClientTests(unittest.IsolatedAsyncioTestCase):
             "http://raw.githubusercontent.com/a/b/development/published/latest_signals.json",
             "https://example.com/a/b/development/published/latest_signals.json",
         ):
-            with self.subTest(url=url), self.assertRaises(ValueError):
+            with self.subTest(url=url), self.assertRaises(EngineConfigurationError):
                 PublishedSnapshotClient(url)
 
     async def test_missing_signal_is_reported(self):
