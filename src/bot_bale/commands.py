@@ -50,6 +50,7 @@ async def help_command(message: IncomingMessage) -> str:
     return (
         "راهنمای ربات\n"
         "برای مشاهده شناسه حساب از /whoami استفاده کنید.\n"
+        "انتخاب بازارهای نمایش سیگنال: /markets؛ نمونه: /markets forex off یا /markets forex on.\n"
         "فرمان‌ها: /help، /whoami، /forget، /bot-status، /engine-status، /signals [SYMBOL] [LIMIT]، /signal [ID]، "
         "/analysis [SYMBOL] [TIMEFRAME]، /dna [SYMBOL]، /report [PERIOD]، /research [STATUS]، /hypothesis [TEXT]، /research-inbox، /clear-research-inbox و /rnd-report، /rnd-approve [PROPOSAL_ID]، /rnd-replace [NEW_ID] [OLD_ID].\n"
         "بازه‌های گزارش: yesterday، week، month، 3m، 6m و year.\n"
