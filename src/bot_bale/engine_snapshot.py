@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import httpx
@@ -122,15 +123,30 @@ class PublishedSnapshotClient:
 
     async def health(self) -> EngineResponse:
         snapshot = await self._load()
+        generated = snapshot["generated_at_utc"]
+        try:
+            parsed = datetime.fromisoformat(generated.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            age_seconds = max(0, int((datetime.now(timezone.utc) - parsed.astimezone(timezone.utc)).total_seconds()))
+        except ValueError as exc:
+            raise EngineResponseError("Engine snapshot timestamp is invalid") from exc
+        if snapshot.get("scan_status") == "error":
+            status = "scan_error"
+        elif age_seconds > 7200:
+            status = "stale_snapshot"
+        else:
+            status = "snapshot_available"
         data = {
-            "status": "snapshot_available" if snapshot.get("scan_status") != "error" else "scan_error",
+            "status": status,
             "source": "GitHub Actions published snapshot",
             "scan_status": snapshot.get("scan_status"),
-            "generated_at_utc": snapshot.get("generated_at_utc"),
+            "generated_at_utc": generated,
+            "age_seconds": age_seconds,
             "source_commit": snapshot.get("source_commit"),
             "signal_count": snapshot.get("signal_count"),
             "execution_allowed": False,
-            "refresh_note": "Snapshot cadence follows the engine publisher workflow; this is not a live API.",
+            "refresh_note": "Snapshot cadence follows the engine publisher workflow; this is not a live API. Snapshots older than two hours are marked stale.",
         }
         if snapshot.get("error_type"):
             data["error_type"] = snapshot["error_type"]
