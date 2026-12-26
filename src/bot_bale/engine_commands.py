@@ -10,6 +10,7 @@ from collections.abc import Callable
 from .commands import CommandRouter
 from .engine_client import EngineClient, EngineClientError
 from .report_formatter import format_performance_report
+from .market_preferences import filter_signals
 
 
 def _render(label: str, response) -> str:
@@ -29,8 +30,9 @@ def _render(label: str, response) -> str:
 
 
 class EngineCommandService:
-    def __init__(self, client: EngineClient | None) -> None:
+    def __init__(self, client: EngineClient | None, preferences=None) -> None:
         self._client = client
+        self._preferences = preferences
 
     async def _request(self, operation: Callable, label: str, *args, **kwargs) -> str:
         if self._client is None:
@@ -64,7 +66,17 @@ class EngineCommandService:
                 return "تعداد باید بین 1 تا 50 باشد."
             params["limit"] = limit
         operation = self._client.signals if self._client else None
-        return await self._request(operation, "فهرست سیگنال‌ها", **params) if operation else await self._request(None, "فهرست سیگنال‌ها")
+        if not operation:
+            return await self._request(None, "فهرست سیگنال‌ها")
+        if self._preferences is None:
+            return "تنظیمات بازار در دسترس نیست؛ نمایش سیگنال متوقف شد."
+        try:
+            response = await operation(**params)
+            data = filter_signals(response.data, self._preferences.enabled(message))
+            from dataclasses import replace
+            return _render("فهرست سیگنال‌ها", replace(response, data=data))
+        except (EngineClientError, ValueError) as exc:
+            return f"نمایش سیگنال‌ها ممکن نیست: {exc}"
 
     async def signal(self, message) -> str:
         parts = (message.text or "").split()
@@ -124,8 +136,8 @@ class EngineCommandService:
         return await self._request(operation, "پژوهش‌های موتور", **params) if operation else await self._request(None, "پژوهش‌های موتور")
 
 
-def register_engine_commands(router: CommandRouter, client: EngineClient | None) -> EngineCommandService:
-    service = EngineCommandService(client)
+def register_engine_commands(router: CommandRouter, client: EngineClient | None, preferences=None) -> EngineCommandService:
+    service = EngineCommandService(client, preferences)
     router.register("/engine-status", service.status)
     router.register("/signals", service.signals)
     router.register("/signal", service.signal)
